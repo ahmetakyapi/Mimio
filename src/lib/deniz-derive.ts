@@ -442,3 +442,27 @@ export function greeting(d: Date): string {
   if (h < 18) return "İyi Günler";
   return "İyi Akşamlar";
 }
+
+/** Title Case'te küçük kalan bağlaçlar ("Nöroçeşitlilik ve Otizm"). */
+const TITLE_MINOR = new Set(["ve", "ile", "veya", "ya", "da", "de", "ki"]);
+
+/**
+ * Türkçe Title Case: her kelimenin ilk harfi büyük ("2 ay önce" →
+ * "2 Ay Önce", "çalışma belleği" → "Çalışma Belleği"); bağlaçlar ilk
+ * kelime değilse küçük kalır. `toUpperCase` yerine `tr-TR` yerel ayarı:
+ * "i" → "İ", "ı" → "I". Başlık, düğme ve enum gibi kısa değerler içindir;
+ * cümleler cümle düzeninde kalır.
+ */
+export function titleTR(s: string): string {
+  let first = true;
+  return s
+    .split(/(\s+|[-/·(])/)
+    .map((w) => {
+      if (!w || /^(\s+|[-/·(])$/.test(w)) return w;
+      const isFirst = first;
+      first = false;
+      if (!isFirst && TITLE_MINOR.has(w.toLocaleLowerCase("tr-TR"))) return w;
+      return w.charAt(0).toLocaleUpperCase("tr-TR") + w.slice(1);
+    })
+    .join("");
+}

@@ -22,6 +22,12 @@ import {
   gameKicker,
   greeting,
   splitEmphasis,
+  titleTR,
+  startOfWeek,
+  isoDate,
+  dayKeyOf,
+  DAY_KEYS,
+  DAY_LABELS,
   type AgendaItem,
 } from "@/lib/deniz-derive";
 import { Avatar, Card, CardTitle, Radar, ScreenHeader, Sparkline, btnGhost } from "./primitives";
@@ -120,7 +126,7 @@ export function TodayScreen({
           tutmuyor olmaktan çıkar: günün eylemi en üstte tam genişlikte durur,
           altında iki dar ölçüm, en altta danışan şeridi. */}
       <div className="grid gap-3 lg:gap-3.5" style={{ gridTemplateColumns: "var(--stat-cols, repeat(4, minmax(0, 1fr)))" }}>
-        <Card pad="p-[15px_15px] lg:p-[17px_18px]">
+        <Card className="flex flex-col" pad="p-[15px_15px] lg:p-[17px_18px]">
           {/* Dar kapta etiket + rozet tek satıra sığmayıp ikisi de kelime
               ortasından sarıyordu; `flex-wrap` ile rozet bütün hâlde alt
               satıra iner. */}
@@ -128,16 +134,16 @@ export function TodayScreen({
             <span className="text-[12px] font-semibold text-(--color-text-soft)">Bugünün Seansı</span>
             {doneCount > 0 && (
               <span className="text-[12px] font-semibold shrink-0" style={{ color: "var(--color-accent-green)" }}>
-                {doneCount} tamamlandı
+                {doneCount} Tamamlandı
               </span>
             )}
           </div>
           <div className="flex items-baseline gap-1">
             <span className="figure text-[26px] lg:text-[30px] text-(--color-text-strong) leading-none">{agenda.length}</span>
-            <span className="text-[13px] font-medium text-(--color-text-soft)">seans</span>
+            <span className="text-[13px] font-medium text-(--color-text-soft)">Seans</span>
           </div>
           {agenda.length > 0 && (
-            <div className="flex gap-1 mt-3">
+            <div className="flex gap-1 mt-3 lg:mt-auto lg:pt-3">
               {agenda.slice(0, 6).map((a) => (
                 <span
                   key={a.key}
@@ -157,7 +163,7 @@ export function TodayScreen({
           )}
         </Card>
 
-        <Card pad="p-[15px_15px] lg:p-[17px_18px]">
+        <Card className="flex flex-col" pad="p-[15px_15px] lg:p-[17px_18px]">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mb-2.5 lg:mb-3">
             <span className="text-[12px] font-semibold text-(--color-text-soft)">Ortalama Skor</span>
             {scoreDelta !== null && scoreDelta !== 0 && (
@@ -179,15 +185,15 @@ export function TodayScreen({
           <div className="mt-2 lg:hidden">
             <Sparkline series={scoreSeries} id="today-avg-sm" width={116} height={24} />
           </div>
-          <div className="mt-2 max-lg:hidden">
+          <div className="mt-2 max-lg:hidden lg:mt-auto lg:pt-2">
             <Sparkline series={scoreSeries} id="today-avg" width={220} height={26} />
           </div>
         </Card>
 
-        <Card className="max-lg:col-span-2" pad="p-[15px_15px] lg:p-[17px_18px]">
+        <Card className="max-lg:col-span-2 flex flex-col" pad="p-[15px_15px] lg:p-[17px_18px]">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mb-2.5 lg:mb-3">
             <span className="text-[12px] font-semibold text-(--color-text-soft)">Aktif Danışan</span>
-            <span className="text-[12px] font-semibold text-(--color-text-soft) shrink-0">{clients.length} kişi</span>
+            <span className="text-[12px] font-semibold text-(--color-text-soft) shrink-0">{clients.length} Kişi</span>
           </div>
           {clients.length === 0 ? (
             <button
@@ -201,7 +207,7 @@ export function TodayScreen({
             /* Telefonda kart tam genişlikte olduğu için avatarlar ile not
                yan yana durur — alt alta konsa kartın altında boş bant kalıyor.
                Masaüstünde sarmalayıcı düz blok, düzen değişmez. */
-            <div className="max-lg:flex max-lg:items-center max-lg:gap-3">
+            <div className="max-lg:flex max-lg:items-center max-lg:gap-3 lg:flex lg:flex-col lg:flex-1 lg:justify-between">
               <div className="flex items-center mt-1 max-lg:mt-0 max-lg:shrink-0">
                 {clients.slice(0, 4).map((c, i) => (
                   <span key={c.id} style={{ marginLeft: i === 0 ? 0 : -7 }}>
@@ -267,7 +273,7 @@ export function TodayScreen({
                   {next.clientName}
                 </div>
                 <div className="on-signature-soft text-[12px] mb-3">
-                  {gameTitle(next.gameKey)} · {next.goal}
+                  {gameTitle(next.gameKey)}{next.goal ? ` · ${titleTR(next.goal)}` : ""}
                 </div>
                 <button
                   type="button"
@@ -284,7 +290,7 @@ export function TodayScreen({
                   {doneCount > 0 ? "Gün Tamamlandı" : "Boş Gün"}
                 </div>
                 <div className="on-signature-soft text-[12px] mb-3">
-                  {doneCount > 0 ? `${doneCount} seans kaydedildi` : "Plana seans ekleyerek başla"}
+                  {doneCount > 0 ? `${doneCount} Seans Kaydedildi` : "Plana Seans Ekleyerek Başla"}
                 </div>
                 <button
                   type="button"
@@ -300,13 +306,54 @@ export function TodayScreen({
         </div>
       </div>
 
-      {/* ── Çizelge + paneller ── */}
+      {/* ── Çizelge + paneller ──
+          Sol sütun: günün akışı (içeriği kadar, uzarsa kendi içinde kayar)
+          ve altında hedef radarı (kalan yüksekliği doldurur). Sağ sütun:
+          öneriler, tam boy. Önceden akış tek seanslık bir günde bile tüm
+          sol sütunu kaplıyor, radar kartı sağda yarısı boş duruyordu; iki
+          sütun artık aynı tabana oturur ve boşluk bir tarafta birikmez. */}
       <div className="grid gap-3.5 lg:gap-4 lg:flex-1 lg:min-h-0 deniz-split" style={{ ["--split" as string]: "1.35fr 1fr" }}>
-        <Agenda items={agenda} onStart={onStartSession} onOpenClient={onOpenClient} onPlan={() => onNavigate("weekly-plan")} />
+        <div className="flex flex-col gap-3.5 lg:gap-4 lg:min-h-0">
+          <Agenda items={agenda} onStart={onStartSession} onOpenClient={onOpenClient} onPlan={() => onNavigate("weekly-plan")} />
+
+          <Card className="lg:flex-1 flex flex-col lg:min-h-[200px]" pad="p-[16px_16px] lg:p-[19px_21px]">
+            {/* Dar kapta başlık ve künye aynı satırda ikiye bölünüyordu;
+                telefonda alt alta, künye tek satırda kısalarak. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1.5 max-lg:flex-col max-lg:items-start max-lg:gap-0.5">
+              <CardTitle className="!text-[13.5px]">Hedef Radarı</CardTitle>
+              {radarClient && radarClient.sessionCount > 0 && (
+                <span className="text-[12px] font-medium text-(--color-text-soft) truncate max-w-full">
+                  {radarClient.client.displayName} · {radarClient.sessionCount} Seans
+                </span>
+              )}
+              {/* Kıyas lejandı: kesikli ilk yarı, dolu son yarı. */}
+              {radarClient && radarClient.sessions.length >= 4 && (
+                <span className="basis-full flex items-center gap-3.5 text-[12px] text-(--color-text-soft)">
+                  <span className="flex items-center gap-1.5"><span className="inline-block w-4 border-t-[1.5px] border-dashed border-(--color-text-muted)" />İlk Yarı</span>
+                  <span className="flex items-center gap-1.5"><span className="inline-block w-4 h-[3px] rounded-full bg-(--color-primary)" />Son Yarı</span>
+                </span>
+              )}
+            </div>
+            {/* Radar kaba göre ölçeklenir. Telefonda kap kare olunca SVG'nin
+                viewBox'ı tüm genişliği kaplıyor, eksen etiketleri ("Yürütücü",
+                "Dikkat") kutunun dışına düşüp kırpılıyordu. Sabit yükseklik
+                veriyoruz: viewBox yüksekliğe göre oturur, yanlarda kalan boşluk
+                etiketlere yer açar — kart da yarı yarıya kısalır. */}
+            <div className="lg:flex-1 lg:min-h-0 flex items-center max-lg:mt-2">
+              {radarClient && radarClient.sessionCount > 0 ? (
+                <RadarPanel sessions={radarClient.sessions} />
+              ) : (
+                <p className="m-0 text-center text-[12px] text-(--color-text-soft)">
+                  Radar için en az bir seans gerekiyor.
+                </p>
+              )}
+            </div>
+          </Card>
+        </div>
 
         <div className="flex flex-col gap-3.5 lg:gap-4 lg:min-h-0">
           <div
-            className="rounded-[18px] shrink-0 p-[16px_16px] lg:p-[19px_21px]"
+            className="rounded-[18px] p-[16px_16px] lg:p-[19px_21px] flex flex-col lg:shrink lg:min-h-0"
             style={{
               background: "var(--gradient-signature-soft)",
               border: "1px solid var(--color-line-strong)",
@@ -317,7 +364,7 @@ export function TodayScreen({
               <CardTitle className="!text-[13.5px]">Akıllı Öneriler</CardTitle>
               {insights.length > 0 && (
                 <span className="ml-auto text-[12px] font-semibold text-(--color-primary-ink)">
-                  {insights.length} yeni
+                  {insights.length} Yeni
                 </span>
               )}
             </div>
@@ -326,7 +373,7 @@ export function TodayScreen({
                 Öneri üretmek için birkaç seans daha gerekiyor — kural tabanlı motor en az 3 seanslık eğilim arıyor.
               </p>
             ) : (
-              <div className="flex flex-col gap-[9px]">
+              <div className="flex flex-col gap-[9px] lg:min-h-0 lg:overflow-y-auto lg:-mr-2 lg:pr-2">
                 {insights.map((ins) => (
                   <div
                     key={ins.id}
@@ -375,42 +422,80 @@ export function TodayScreen({
             )}
           </div>
 
-          <Card className="lg:flex-1 flex flex-col lg:min-h-0" pad="p-[16px_16px] lg:p-[19px_21px]">
-            {/* Dar kapta başlık ve künye aynı satırda ikiye bölünüyordu;
-                telefonda alt alta, künye tek satırda kısalarak. */}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1.5 max-lg:flex-col max-lg:items-start max-lg:gap-0.5">
-              <CardTitle className="!text-[13.5px]">Hedef Radarı</CardTitle>
-              {radarClient && radarClient.sessionCount > 0 && (
-                <span className="text-[12px] font-medium text-(--color-text-soft) truncate max-w-full">
-                  {radarClient.client.displayName} · {radarClient.sessionCount} seans
-                </span>
-              )}
-              {/* Kıyas lejandı: kesikli ilk yarı, dolu son yarı. */}
-              {radarClient && radarClient.sessions.length >= 4 && (
-                <span className="basis-full flex items-center gap-3.5 text-[12px] text-(--color-text-soft)">
-                  <span className="flex items-center gap-1.5"><span className="inline-block w-4 border-t-[1.5px] border-dashed border-(--color-text-muted)" />İlk yarı</span>
-                  <span className="flex items-center gap-1.5"><span className="inline-block w-4 h-[3px] rounded-full bg-(--color-primary)" />Son yarı</span>
-                </span>
-              )}
-            </div>
-            {/* Radar kaba göre ölçeklenir. Telefonda kap kare olunca SVG'nin
-                viewBox'ı tüm genişliği kaplıyor, eksen etiketleri ("Yürütücü",
-                "Dikkat") kutunun dışına düşüp kırpılıyordu. Sabit yükseklik
-                veriyoruz: viewBox yüksekliğe göre oturur, yanlarda kalan boşluk
-                etiketlere yer açar — kart da yarı yarıya kısalır. */}
-            <div className="lg:flex-1 lg:min-h-0 flex items-center max-lg:mt-2">
-              {radarClient && radarClient.sessionCount > 0 ? (
-                <RadarPanel sessions={radarClient.sessions} />
-              ) : (
-                <p className="m-0 text-center text-[12px] text-(--color-text-soft)">
-                  Radar için en az bir seans gerekiyor.
-                </p>
-              )}
-            </div>
-          </Card>
+          <WeekPulse now={now} plans={plans} sessions={sessions} />
         </div>
       </div>
     </div>
+  );
+}
+
+/* ── Bu Hafta ──────────────────────────────────────────────────────────────
+   Haftanın yedi günü: planlanan seans sayısı soluk sütun, tamamlanan dolu.
+   Sağ sütunun kalan yüksekliğini doldurur; öneriler azken sütun yarı boş
+   kalmaz, iki sütun aynı tabana oturur. */
+function WeekPulse({
+  now,
+  plans,
+  sessions,
+}: {
+  readonly now: Date;
+  readonly plans: readonly WeeklyPlan[];
+  readonly sessions: readonly RecentSessionEntry[];
+}) {
+  const weekStart = startOfWeek(now);
+  const weekIso = isoDate(weekStart);
+  const todayKey = dayKeyOf(now);
+  const days = DAY_KEYS.map((k, i) => {
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + i);
+    const iso = isoDate(date);
+    const planned = plans
+      .filter((p) => p.weekStartDate === weekIso)
+      .reduce((n, p) => n + (p.days[k]?.length ?? 0), 0);
+    const done = sessions.filter((s) => isoDate(new Date(s.playedAt)) === iso).length;
+    return { k, planned, done, isToday: k === todayKey };
+  });
+  const totalPlanned = days.reduce((n, d) => n + d.planned, 0);
+  const totalDone = days.reduce((n, d) => n + d.done, 0);
+  const max = Math.max(1, ...days.map((d) => Math.max(d.planned, d.done)));
+
+  return (
+    <Card className="flex flex-col lg:flex-1 lg:min-h-[190px]" pad="p-[16px_16px] lg:p-[19px_21px]">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <CardTitle className="!text-[13.5px]">Bu Hafta</CardTitle>
+          <div className="text-[12px] text-(--color-text-soft) mt-0.5">Planlanan ve Tamamlanan Seanslar</div>
+        </div>
+        <div className="text-right shrink-0">
+          <span className="figure text-[22px] leading-none text-(--color-text-strong)">{totalDone}</span>
+          <span className="text-[12px] font-medium text-(--color-text-soft)"> / {totalPlanned} Seans</span>
+        </div>
+      </div>
+      <div className="flex-1 min-h-[96px] grid grid-cols-7 gap-2 lg:gap-3 items-end mt-4">
+        {days.map((d) => (
+          <div key={d.k} className="h-full flex flex-col items-center justify-end gap-2 min-w-0">
+            <div className="relative w-full max-w-[34px] flex-1 flex items-end">
+              <span
+                className="absolute inset-x-0 bottom-0 rounded-[7px]"
+                style={{ height: `${Math.max(6, (d.planned / max) * 100)}%`, background: "var(--color-primary-light)" }}
+              />
+              <span
+                className="relative w-full rounded-[7px]"
+                style={{
+                  height: d.done ? `${(d.done / max) * 100}%` : 0,
+                  background: d.isToday ? "var(--gradient-bar)" : "var(--color-primary)",
+                }}
+              />
+            </div>
+            <span
+              className={`text-[11.5px] font-semibold ${d.isToday ? "text-(--color-primary)" : "text-(--color-text-soft)"}`}
+            >
+              {DAY_LABELS[d.k]}
+            </span>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -429,10 +514,10 @@ function radarAxes(sessions: readonly RecentSessionEntry[]) {
     return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0;
   };
   return [
-    { label: "Çalışma belleği", value: avgOf(["memory"]) },
+    { label: "Çalışma Belleği", value: avgOf(["memory"]) },
     { label: "Dikkat", value: avgOf(["scan"]) },
-    { label: "İnce motor", value: avgOf(["pulse", "route"]) },
-    { label: "Görsel algı", value: avgOf(["difference", "pairs"]) },
+    { label: "İnce Motor", value: avgOf(["pulse", "route"]) },
+    { label: "Görsel Algı", value: avgOf(["difference", "pairs"]) },
     { label: "Yürütücü", value: avgOf(["logic"]) },
   ];
 }
@@ -452,7 +537,7 @@ function Agenda({
 }) {
   const span = items.length
     ? `${items.find((i) => i.time)?.time ?? "—"} – ${[...items].reverse().find((i) => i.time)?.time ?? "—"}`
-    : "boş";
+    : "Boş";
 
   return (
     <Card className="flex flex-col lg:min-h-0" pad="p-[16px_16px] lg:p-[20px_22px]">
@@ -470,7 +555,7 @@ function Agenda({
       </div>
 
       {items.length === 0 ? (
-        <div className="lg:flex-1 grid place-items-center max-lg:py-6">
+        <div className="lg:flex-1 grid place-items-center py-6">
           <div className="text-center">
             <p className="m-0 mb-3 text-[13px] text-(--color-text-soft)">Bugüne planlanmış seans yok.</p>
             <button type="button" className={btnGhost} onClick={onPlan}>
@@ -593,7 +678,7 @@ function AgendaRow({
             {item.time ?? "—"}
             {" · "}
           </span>
-          {gameTitle(item.gameKey)} · {item.goal || gameKicker(item.gameKey)}
+          {gameTitle(item.gameKey)} · {titleTR(item.goal || gameKicker(item.gameKey))}
         </div>
       </div>
 
@@ -638,17 +723,17 @@ function RadarPanel({ sessions }: { readonly sessions: readonly RecentSessionEnt
   const now = radarAxes(canCompare ? sessions.slice(half) : sessions);
   const before = canCompare ? radarAxes(sessions.slice(0, half)) : undefined;
   return (
-    <div className="w-full grid grid-cols-[minmax(96px,128px)_minmax(0,1fr)] gap-4 items-center">
+    <div className="w-full grid grid-cols-[minmax(110px,180px)_minmax(0,1fr)] lg:grid-cols-[minmax(130px,200px)_minmax(0,26rem)] gap-5 lg:gap-8 items-center lg:justify-center">
       <div className="aspect-square w-full">
         <Radar id="today" size={200} axes={now} compare={before} labels={false} />
       </div>
-      <ul className="list-none m-0 p-0 flex flex-col gap-[5px] min-w-0">
+      <ul className="list-none m-0 p-0 flex flex-col gap-2 lg:gap-2.5 min-w-0">
         {now.map((ax, i) => {
           const d = before ? ax.value - before[i].value : 0;
           return (
-            <li key={ax.label} className="flex items-center gap-2 text-[12px] min-w-0">
+            <li key={ax.label} className="flex items-center gap-2.5 text-[12.5px] min-w-0">
               <span className="truncate flex-1 text-(--color-text-soft)">{ax.label}</span>
-              <span className="w-14 h-1 rounded-full bg-(--color-line) overflow-hidden shrink-0">
+              <span className="w-14 lg:w-24 h-1.5 rounded-full bg-(--color-line) overflow-hidden shrink-0">
                 <span className="block h-full rounded-full origin-left" style={{ transform: `scaleX(${ax.value / 100})`, background: "var(--gradient-bar)" }} />
               </span>
               <span className="numeral w-7 text-right font-semibold text-(--color-text-strong) shrink-0">{ax.value}</span>

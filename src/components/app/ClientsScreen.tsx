@@ -30,11 +30,33 @@ import {
   isoDate,
   startOfWeek,
   DAY_KEYS,
+  titleTR,
   type ClientMetrics,
 } from "@/lib/deniz-derive";
 import { Avatar, Card, Eyebrow, ScreenHeader, Sparkline, StepBar, btnGhost } from "./primitives";
 
-const COLS = "2.1fr 1.35fr .9fr 1fr 1.15fr .8fr auto";
+/*
+ * Masaüstü sütunları. Ölçü sütunları sabit genişlikte, metin sütunları
+ * esnek. Önceden son sütun `auto` idi: başlık satırında boş olduğu için
+ * 0px, satırlarda eylem düğmeleri kadar (~70px) çıkıyordu; kalan `fr`
+ * payı iki satırda farklı bölünüyor, başlıklar sağa doğru giderek
+ * kayıyordu ("Sıradaki" kendi sütunundan 80px sağdaydı). Artık her
+ * sütunun genişliği başlıkta ve satırda aynı.
+ */
+const COLS =
+  "minmax(190px,1.7fr) minmax(150px,1.35fr) 140px 104px 112px 56px minmax(116px,1fr) 76px";
+
+/** Başlık + hizalama: sayısal sütun sağa yaslı. */
+const HEADERS: ReadonlyArray<{ label: string; align?: "right" }> = [
+  { label: "Danışan" },
+  { label: "Hedef" },
+  { label: "Bağımsızlık" },
+  { label: "Son Seans" },
+  { label: "Eğilim" },
+  { label: "Skor", align: "right" },
+  { label: "Sıradaki" },
+  { label: "" },
+];
 
 type SortKey = "recent" | "name" | "score" | "independence";
 
@@ -146,7 +168,7 @@ export function ClientsScreen({
   return (
     <div className="flex flex-col gap-5 max-lg:gap-4 h-full max-lg:h-auto min-h-0">
       <ScreenHeader
-        meta={`${clients.length - archived} aktif${archived ? ` · ${archived} arşivde` : ""}`}
+        meta={`${clients.length - archived} Aktif${archived ? ` · ${archived} Arşivde` : ""}`}
         title="Danışanlar"
         sub="Skor sütunu son 8 seansın eğilimini gösterir."
         actions={
@@ -184,7 +206,7 @@ export function ClientsScreen({
       <div className="flex items-center gap-2 max-lg:gap-[7px] flex-wrap">
         <Chip active={tag === "all"} onClick={() => setTag("all")} label={`Tümü · ${clients.length}`} />
         {tagCounts.map(([t, n]) => (
-          <Chip key={t} active={tag === t} onClick={() => setTag(t)} label={`${t} · ${n}`} />
+          <Chip key={t} active={tag === t} onClick={() => setTag(t)} label={`${titleTR(t)} · ${n}`} />
         ))}
         <label
           className="flex items-center gap-[7px] text-[12px] font-semibold text-(--color-text-body) cursor-pointer
@@ -223,19 +245,23 @@ export function ClientsScreen({
         </Card>
       ) : (
         <>
-          {/* Sütun başlıkları — kart değil, çıplak. Tablo hissi için.
-              Telefonda satır kart olduğu için başlık şeridi anlamsız: her
-              ölçü kendi etiketini yanında taşıyor. */}
+          {/* Masaüstünde tek bir yüzey: başlık ve satırlar aynı kabın içinde,
+              aynı yatay payla. Başlık kaydırırken üstte yapışık kalır.
+              Telefonda kap şeffaf; her satır kendi kartı. */}
           <div
-            className="hidden lg:grid lg:gap-3.5 lg:px-[18px] lg:grid-cols-[var(--cols)]"
-            style={{ ["--cols" as string]: COLS }}
+            className="flex-1 flex flex-col gap-[11px] overflow-y-auto min-h-0
+              lg:gap-0 lg:rounded-2xl lg:border lg:border-(--color-line) lg:bg-(--color-surface) lg:shadow-(--shadow-card)"
           >
-            {["Danışan", "Hedef", "Bağımsızlık", "Son Seans", "Eğilim / Skor", "Sıradaki", ""].map((h, i) => (
-              <Eyebrow key={i}>{h}</Eyebrow>
-            ))}
-          </div>
-
-          <div className="flex-1 flex flex-col gap-[9px] max-lg:gap-[11px] overflow-y-auto min-h-0">
+            <div
+              role="row"
+              className="hidden lg:grid lg:gap-4 lg:px-5 lg:py-3 lg:grid-cols-[var(--cols)] lg:items-center
+                sticky top-0 z-10 border-b border-(--color-line) bg-(--color-surface-strong) backdrop-blur-md rounded-t-2xl"
+              style={{ ["--cols" as string]: COLS }}
+            >
+              {HEADERS.map((h, i) => (
+                <Eyebrow key={i} className={h.align === "right" ? "text-right" : ""}>{h.label}</Eyebrow>
+              ))}
+            </div>
             {rows.length === 0 ? (
               <Card className="grid place-items-center py-10">
                 <p className="m-0 text-[12.5px] text-(--color-text-soft)">
@@ -306,19 +332,24 @@ function ClientRow({
         ? "var(--color-accent-green)"
         : "var(--color-primary)";
 
+  const hasTrend = m.series.length >= 3 && Math.max(...m.series) !== Math.min(...m.series);
+
   return (
     <div
+      role="row"
       /*
-       * Tek DOM, iki düzen. Masaüstü: yedi sütunlu tablo satırı.
-       * Telefon: iki sütunlu kart — kimlik ve hedef tam genişlikte, dört
-       * ölçü ikişerli iki satırda, eylem şeridi en altta. Hücreler alta
-       * hizalanır (`items-end`) çünkü her ölçü değerini üstte, fısıltı
-       * etiketini altta taşıyor; etiketler böylece aynı çizgide durur.
+       * Tek DOM, iki düzen. Masaüstü: sekiz sütunlu tablo satırı, ortak
+       * yüzeyin içinde ince ayraçlarla. Telefon: iki sütunlu kart — kimlik
+       * ve hedef tam genişlikte, dört ölçü ikişerli iki satırda, eylem
+       * şeridi en altta. Telefonda hücreler alta hizalanır (`items-end`):
+       * her ölçü değerini üstte, etiketini altta taşıyor.
        */
       className={
-        "glass transition-colors hover:border-(--color-line-strong) grid " +
+        "grid transition-colors " +
         "max-lg:grid-cols-2 max-lg:items-end max-lg:gap-x-[10px] max-lg:gap-y-[11px] max-lg:p-[14px] max-lg:rounded-2xl " +
-        "lg:grid-cols-[var(--cols)] lg:gap-3.5 lg:items-center lg:px-[18px] lg:py-[13px] lg:rounded-[14px]"
+        "max-lg:bg-(--color-surface) max-lg:border max-lg:border-(--color-line) max-lg:shadow-(--shadow-card) " +
+        "lg:grid-cols-[var(--cols)] lg:gap-4 lg:items-center lg:px-5 lg:py-3.5 " +
+        "lg:border-b lg:border-(--color-line) lg:last:border-b-0 lg:hover:bg-(--color-primary-light)/40"
       }
       style={{ ["--cols" as string]: COLS }}
     >
@@ -328,79 +359,84 @@ function ClientRow({
         onClick={onOpen}
         className="flex items-center gap-3 min-w-0 text-left bg-transparent border-none p-0 cursor-pointer group max-lg:col-span-2"
       >
-        <Avatar name={m.client.displayName} id={m.client.id} size={38} radius={12} />
+        <Avatar name={m.client.displayName} id={m.client.id} size={36} radius={11} />
         <span className="min-w-0">
-          <span className="block font-bold text-[13.5px] text-(--color-text-strong) truncate group-hover:text-(--color-primary) transition-colors">
+          <span className="block font-bold text-[13.5px] leading-tight text-(--color-text-strong) truncate group-hover:text-(--color-primary) transition-colors">
             {m.client.displayName}
           </span>
-          <span className="block text-[12px] text-(--color-text-soft) truncate">
-            {[m.client.ageGroup, (m.client.tags ?? [])[0]].filter(Boolean).join(" · ") || "—"}
+          <span className="block text-[12px] text-(--color-text-soft) truncate mt-0.5">
+            {titleTR([m.client.ageGroup, (m.client.tags ?? [])[0]].filter(Boolean).join(" · ")) || "—"}
           </span>
         </span>
       </button>
 
-      {/* Hedef — telefonda tek satıra sığmıyor ("…dikkat sürdürme becer…"),
-          kart genişliğinde iki satıra yayılır; alt hattı kimlik bloğunu
-          ölçülerden ayırır. */}
+      {/* Hedef — masaüstünde etiket sütun başlığında; her satırda
+          "birincil hedef" tekrarı gürültüydü. Telefonda iki satıra yayılır. */}
       <div className="min-w-0 max-lg:col-span-2 max-lg:border-b max-lg:border-(--color-line) max-lg:pb-[11px]">
-        <div className="text-[12px] font-semibold text-(--color-text-body) max-lg:line-clamp-2 lg:truncate">
-          {m.client.primaryGoal || "—"}
+        <div className="text-[13px] font-medium text-(--color-text-body) max-lg:line-clamp-2 lg:truncate" title={m.client.primaryGoal || undefined}>
+          {m.client.primaryGoal ? titleTR(m.client.primaryGoal) : "—"}
         </div>
-        <div className="text-[12px] text-(--color-text-soft) mt-0.5">birincil hedef</div>
+        <div className="text-[12px] text-(--color-text-soft) mt-0.5 lg:hidden">Birincil Hedef</div>
       </div>
 
-      {/* Bağımsızlık */}
+      {/* Bağımsızlık — çubuk ve değer aynı satırda. */}
       <div className="min-w-0">
-        <StepBar value={m.independence} />
-        <div className="text-[12px] text-(--color-text-soft) mt-[5px]">bağımsızlık {m.independence}/5</div>
+        <div className="flex items-center gap-2.5">
+          <StepBar value={m.independence} />
+          <span className="numeral text-[12.5px] font-semibold text-(--color-text-body) max-lg:hidden">
+            {m.independence}/5
+          </span>
+        </div>
+        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">Bağımsızlık {m.independence}/5</div>
       </div>
 
-      {/* Son seans — masaüstünde etiketini sütun başlığından alıyor; telefonda
-          başlık şeridi yok, etiket hücrenin içine iner. Sağ sütun sağa yaslı:
-          değerler kartın kenarına oturunca iki sütun tablo gibi okunuyor,
-          ortada asılı kalmıyor. */}
+      {/* Son seans */}
       <div className="min-w-0 max-lg:text-right">
-        <div className="text-[12px] text-(--color-text-body) truncate">{relativeDay(m.lastPlayedAt)}</div>
-        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">son seans</div>
+        <div className="text-[13px] text-(--color-text-body) truncate">{titleTR(relativeDay(m.lastPlayedAt))}</div>
+        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">Son Seans</div>
       </div>
 
-      {/* Eğilim / skor */}
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5 max-lg:gap-2">
-          <Sparkline series={m.series} id={m.client.id} width={104} height={30} />
-          <span className="numeral text-[15px] font-semibold" style={{ color: scoreColor }}>
+      {/* Eğilim + skor — telefonda tek hücre, masaüstünde iki ayrı sütun
+          (`lg:contents`): skor kendi sağa yaslı sütununda durur, eğilim
+          çizgisi olmayan satırda bile aynı x konumuna düşer. */}
+      <div className="min-w-0 lg:contents">
+        <div className="flex items-center gap-2 lg:contents">
+          <div className="min-w-0 w-[104px] max-w-full h-[30px] flex items-center">
+            {hasTrend ? (
+              <Sparkline series={m.series} id={m.client.id} width={104} height={30} />
+            ) : (
+              <span className="text-[11.5px] text-(--color-text-muted)">Yetersiz Veri</span>
+            )}
+          </div>
+          <span className="numeral text-[15px] font-semibold tabular-nums lg:text-right" style={{ color: scoreColor }}>
             {m.lastScore ?? "—"}
           </span>
         </div>
-        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">eğilim / skor</div>
+        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">Eğilim / Skor</div>
       </div>
 
       {/* Sıradaki */}
-      <div className="text-[12px] font-medium text-(--color-text-body) min-w-0 max-lg:text-right">
-        <div className="min-w-0">
-          {next ? (
-            <>
-              <span className="block truncate">{next.day}{next.time ? ` ${next.time}` : ""}</span>
-              <span className="block text-[12px] text-(--color-text-soft) truncate">{gameTitle(next.game)}</span>
-            </>
-          ) : (
-            <span className="block truncate text-(--color-text-muted)">planlanmadı</span>
-          )}
-        </div>
-        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">sıradaki</div>
+      <div className="text-[13px] text-(--color-text-body) min-w-0 max-lg:text-right">
+        {next ? (
+          <>
+            <span className="block truncate font-medium">{next.day}{next.time ? ` ${next.time}` : ""}</span>
+            <span className="block text-[12px] text-(--color-text-soft) truncate">{gameTitle(next.game)}</span>
+          </>
+        ) : (
+          <span className="block truncate text-(--color-text-muted)">Planlanmadı</span>
+        )}
+        <div className="text-[12px] text-(--color-text-soft) mt-[5px] lg:hidden">Sıradaki</div>
       </div>
 
-      {/* Eylemler — telefonda kartın en altında kendi şeridinde, sağa yaslı.
-          Önceden ölçülerin arasında kalıyor, 30px'lik hedefler parmakla
-          ıskalanıyordu; küçük ekranda 44px yüksekliğe çıkar ve birincil
-          eylem ikon değil etiketli düğme olur (ekranın asıl işi bu). */}
-      <div className="flex items-center gap-1.5 max-lg:col-span-2 max-lg:justify-end max-lg:gap-2 max-lg:border-t max-lg:border-(--color-line) max-lg:pt-[11px]">
+      {/* Eylemler — masaüstünde sağa yaslı; telefonda kartın en altında
+          kendi şeridinde, 44px hedeflerle ve etiketli birincil düğmeyle. */}
+      <div className="flex items-center justify-end gap-1.5 max-lg:col-span-2 max-lg:gap-2 max-lg:border-t max-lg:border-(--color-line) max-lg:pt-[11px]">
         <button
           type="button"
           onClick={onStart}
           title="Seansı Başlat"
           aria-label={`${m.client.displayName} ile seansı başlat`}
-          className="grid place-items-center cursor-pointer border-none transition-colors w-[30px] h-[30px] rounded-[9px]
+          className="grid place-items-center cursor-pointer border-none transition-colors w-8 h-8 rounded-[9px]
             max-lg:flex max-lg:w-auto max-lg:h-11 max-lg:gap-2 max-lg:px-[17px] max-lg:rounded-xl max-lg:text-[12px] max-lg:font-semibold"
           style={{ background: "var(--color-primary-light)", color: "var(--color-primary)" }}
         >
@@ -412,7 +448,7 @@ function ClientRow({
           onClick={onOpen}
           title="Profili Aç"
           aria-label={`${m.client.displayName} profilini aç`}
-          className="grid place-items-center cursor-pointer border-none bg-transparent text-(--color-text-soft) hover:text-(--color-primary) transition-colors w-[30px] h-[30px] rounded-[9px] max-lg:w-11 max-lg:h-11 max-lg:rounded-xl max-lg:border max-lg:border-(--color-line)"
+          className="grid place-items-center cursor-pointer border-none bg-transparent text-(--color-text-soft) hover:text-(--color-primary) transition-colors w-8 h-8 rounded-[9px] max-lg:w-11 max-lg:h-11 max-lg:rounded-xl max-lg:border max-lg:border-(--color-line)"
         >
           <ChevronRight size={15} />
         </button>

@@ -32,7 +32,7 @@ import {
   type TherapyActivity,
   type TherapyDomainKey,
 } from "@/lib/therapy-program-data";
-import { gameTitle } from "@/lib/deniz-derive";
+import { gameTitle, titleTR } from "@/lib/deniz-derive";
 import { Eyebrow, ScreenHeader } from "./primitives";
 
 type Filter = "home" | "evidence" | "noMaterial";
@@ -100,7 +100,7 @@ export function ActivityLibraryScreen({ onAddToPlan }: Props) {
   return (
     <div className="flex flex-col gap-5 h-full min-h-0">
       <ScreenHeader
-        meta={`${all.length} aktivite · ${homeCount}'si ev programına uygun`}
+        meta={`${all.length} Aktivite · ${homeCount}'si Ev Programına Uygun`}
         title="Aktivite Kitaplığı"
         sub="AOTA OTPF-4 ve WHO ICF çerçevesiyle etiketlendi."
         actions={
@@ -137,7 +137,7 @@ export function ActivityLibraryScreen({ onAddToPlan }: Props) {
             <span className="flex-1 min-w-0">
               <span className="block text-[12px] font-semibold text-(--color-text-strong) truncate">{domainLabel}</span>
               <span className="block text-[12px] text-(--color-text-soft)">
-                {rows.length} aktivite{filters.length > 0 ? ` · ${filters.length} filtre` : ""}
+                {rows.length} Aktivite{filters.length > 0 ? ` · ${filters.length} Filtre` : ""}
               </span>
             </span>
             <ChevronDown
@@ -239,9 +239,9 @@ export function ActivityLibraryScreen({ onAddToPlan }: Props) {
                       border: `1px solid ${on ? "var(--color-line-strong)" : "var(--color-line)"}`,
                     }}
                   >
-                    <span className="block text-[13px] font-bold text-(--color-text-strong) mb-1">{a.label}</span>
+                    <span className="block text-[13px] font-bold text-(--color-text-strong) mb-1">{titleTR(a.label)}</span>
                     <span className="block text-[12px] text-(--color-text-soft) mb-2.5">
-                      {a.subSkill} · {a.activityType}
+                      {titleTR(`${a.subSkill} · ${a.activityType}`)}
                     </span>
                     <span className="flex flex-wrap gap-1.5">
                       <Chip icon={<Clock size={10} />}>{a.sessionMinutes} dk</Chip>
@@ -328,11 +328,11 @@ function ActivityDetail({ activity, games, onAdd, className = "", stretch = fals
           color: activity.domainColor,
         }}
       >
-        {activity.subSkill}
+        {titleTR(activity.subSkill)}
       </span>
 
       <h2 className="font-display m-0 mb-2 text-[15px] font-bold tracking-[-0.02em] text-(--color-text-strong)">
-        {activity.label}
+        {titleTR(activity.label)}
       </h2>
       <p className="m-0 mb-4 text-[12px] leading-[1.6] text-(--color-text-body)">{activity.description}</p>
 
@@ -359,7 +359,7 @@ function ActivityDetail({ activity, games, onAdd, className = "", stretch = fals
         <>
           <Eyebrow className="mb-2">Malzeme</Eyebrow>
           <span className="flex flex-wrap gap-1.5 mb-4">
-            {activity.materials.map((mt) => <Chip key={mt}>{mt}</Chip>)}
+            {activity.materials.map((mt) => <Chip key={mt}>{titleTR(mt)}</Chip>)}
           </span>
         </>
       )}
