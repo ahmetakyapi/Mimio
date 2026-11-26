@@ -337,7 +337,7 @@ export function LiveSessionScreen({
                   Tepki İzi
                 </span>
                 <span className="numeral text-[12px] font-semibold" style={{ color: "var(--color-accent-green)" }}>
-                  {correct}/{trace.length} doğru
+                  {correct}/{trace.length} Doğru
                 </span>
               </div>
               {/* Yükseklik veriden gelir, desenden değil: tur ya doğru ya

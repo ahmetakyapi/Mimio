@@ -19,7 +19,7 @@
 import { useMemo, useState } from "react";
 import { X, Check, UserPlus } from "lucide-react";
 import { GAME_TABS } from "@/lib/game-constants";
-import { INDEPENDENCE_STEPS } from "@/lib/deniz-derive";
+import { INDEPENDENCE_STEPS, titleTR } from "@/lib/deniz-derive";
 import { Avatar, Eyebrow } from "./primitives";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { Portal } from "@/components/ui/Portal";
@@ -469,7 +469,7 @@ function ClientPreview({ d, clinicName }: { readonly d: NewClientDraft; readonly
               {name || "Ad Soyad"}
             </div>
             <div className="text-[12px] text-(--color-text-soft) mt-0.5">
-              {d.ageGroup} yaş · {d.area}
+              {d.ageGroup} Yaş · {titleTR(d.area)}
             </div>
           </div>
         </div>

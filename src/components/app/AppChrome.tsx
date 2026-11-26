@@ -169,7 +169,7 @@ export function Sidebar({
         </span>
         <span className="figure block text-[22px] text-(--color-text-strong) leading-none">
           {weekDone}
-          <span className="font-sans font-medium text-[12px] text-(--color-text-soft) tracking-normal"> / {weekCapacity} seans</span>
+          <span className="font-sans font-medium text-[12px] text-(--color-text-soft) tracking-normal"> / {weekCapacity} Seans</span>
         </span>
         <span className="block mt-[9px]">
           <MeterBar pct={pct} />

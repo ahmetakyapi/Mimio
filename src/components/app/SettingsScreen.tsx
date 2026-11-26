@@ -102,7 +102,7 @@ export function SettingsScreen({
                 {therapist?.displayName ?? "Terapist"}
               </span>
               <span className="block text-[12px] text-(--color-text-soft) truncate">
-                {[therapist?.specialty || "Ergoterapist", therapist?.clinicName, `${clientCount} danışan`].filter(Boolean).join(" · ")}
+                {[therapist?.specialty || "Ergoterapist", therapist?.clinicName, `${clientCount} Danışan`].filter(Boolean).join(" · ")}
               </span>
             </span>
           </div>

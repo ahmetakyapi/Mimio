@@ -24,17 +24,17 @@ import { Avatar, ScreenHeader, SegmentedControl } from "./primitives";
 
 /*
  * Her oyunun dayandığı paradigma ve alan etiketi. Oyun sabitlerindeki
- * `kicker` pazarlama dili taşıyor ("Çalışma belleği"); doküman burada
+ * `kicker` pazarlama dili taşıyor ("Çalışma Belleği"); doküman burada
  * literatür atfını istiyor, o yüzden ayrı bir tablo.
  */
 const PARADIGM: Record<string, { tag: string; source: string }> = {
   memory:     { tag: "Çalışma belleği",        source: "Corsi Blok Testi — görsel-uzamsal" },
-  pairs:      { tag: "Görsel-uzamsal bellek",  source: "Görsel eşleştirme, sistematik arama" },
-  pulse:      { tag: "Motor beceri",           source: "Fitts (1954) hız-doğruluk" },
-  route:      { tag: "Yürütücü işlev",         source: "Yön komutu işleme, inhibisyon" },
-  difference: { tag: "Görsel algı",            source: "Figür-zemin ayrımı" },
-  scan:       { tag: "Seçici dikkat",          source: "Visual Search (Treisman & Gelade)" },
-  logic:      { tag: "Akıl yürütme",           source: "3×3 matris örüntü tamamlama" },
+  pairs:      { tag: "Görsel-Uzamsal Bellek",  source: "Görsel eşleştirme, sistematik arama" },
+  pulse:      { tag: "Motor Beceri",           source: "Fitts (1954) hız-doğruluk" },
+  route:      { tag: "Yürütücü İşlev",         source: "Yön komutu işleme, inhibisyon" },
+  difference: { tag: "Görsel Algı",            source: "Figür-zemin ayrımı" },
+  scan:       { tag: "Seçici Dikkat",          source: "Visual Search (Treisman & Gelade)" },
+  logic:      { tag: "Akıl Yürütme",           source: "3×3 matris örüntü tamamlama" },
 };
 
 type Filter = "all" | DomainKey;
@@ -257,7 +257,7 @@ export function GameLibraryScreen({
               <strong className="font-bold text-(--color-text-strong)">{activeClient.displayName.split(" ")[0]}</strong> için
               önerilen sıra:{" "}
               <strong className="font-bold text-(--color-text-strong)">{suggestion.labels.join(" → ")}</strong>
-              {" "}· toplam ~{suggestion.minutes} dk
+              {" "}· Toplam ~{suggestion.minutes} dk
             </span>
           </span>
           <button

@@ -115,7 +115,7 @@ export function SessionNotesScreen({ notes, clients, sessions, onNewNote, onExpo
   return (
     <div className="flex flex-col gap-5 max-lg:gap-4 h-full min-h-0">
       <ScreenHeader
-        meta={`${rows.length} not · ${RANGES.find((r) => r.key === range)?.label.toLocaleLowerCase("tr-TR")}`}
+        meta={`${rows.length} Not · ${RANGES.find((r) => r.key === range)?.label ?? ""}`}
         title="Seans Notları"
         sub="SOAP formatında; oyun skorları nota kendiliğinden bağlanır."
         actions={
@@ -314,7 +314,7 @@ export function SessionNotesScreen({ notes, clients, sessions, onNewNote, onExpo
                       %{Math.round(normalizeScore(selectedSession.gameKey as never, selectedSession.score) * 100)}
                     </span>
                     <span className="block text-[12px] text-(--color-text-soft) mt-1 max-lg:mt-0">
-                      {selectedSession.score} ham puan
+                      {selectedSession.score} Ham Puan
                     </span>
                   </span>
                 )}

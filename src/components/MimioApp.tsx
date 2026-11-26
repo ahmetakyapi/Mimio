@@ -931,7 +931,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
         displayName,
         ageGroup: draft.ageGroup,
         primaryGoal: draft.primaryGoal,
-        supportLevel: INDEPENDENCE_STEPS[draft.independence - 1] ?? "Sözel ipucu",
+        supportLevel: INDEPENDENCE_STEPS[draft.independence - 1] ?? "Sözel İpucu",
       },
       "Danışan kaydedilemedi.",
     );
@@ -1747,12 +1747,14 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
   const selectedClient = clientOptions.find((c) => c.id === selectedClientId) ?? null;
   const routeCommandMeta = ROUTE_COMMANDS.find((item) => item.key === routeState.command) ?? null;
 
-  const thisWeekCount = platformOverview.recentSessions.filter((s) => {
-    const sessionDate = new Date(s.playedAt);
-    const now = new Date();
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    return sessionDate >= weekAgo;
-  }).length;
+  /* Takvim haftası (Pazartesi'den bu yana), son 7 gün değil: kenar
+     çubuğundaki "Bu Hafta" ile Haftalık Plan ve Bugün ekranı aynı haftayı
+     sayar. Kayan pencere geçen haftanın seanslarını da topluyor, plan
+     "0 seans" derken kenar çubuğu "5 / 25" gösteriyordu. */
+  const thisWeekStart = denizWeekStart(new Date()).getTime();
+  const thisWeekCount = platformOverview.recentSessions.filter(
+    (s) => new Date(s.playedAt).getTime() >= thisWeekStart,
+  ).length;
 
   const sessionStreak = (() => {
     const days = new Set(

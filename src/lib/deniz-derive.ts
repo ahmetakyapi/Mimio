@@ -116,9 +116,9 @@ export interface ClientMetrics {
  * ortadaki "sözel ipucu" basamağı varsayılır — klinikte en sık görülen hâl.
  */
 export const INDEPENDENCE_STEPS: readonly string[] = [
-  "Tam bağımlı",
-  "Fiziksel yardım",
-  "Sözel ipucu",
+  "Tam Bağımlı",
+  "Fiziksel Yardım",
+  "Sözel İpucu",
   "Gözetim",
   "Bağımsız",
 ];
@@ -170,7 +170,7 @@ export function metricsFor(client: ClientProfile, all: readonly RecentSessionEnt
     delta,
     lastPlayedAt: sessions.length ? new Date(sessions[sessions.length - 1].playedAt) : null,
     independence,
-    independenceLabel: INDEPENDENCE_STEPS[independence - 1] ?? "Sözel ipucu",
+    independenceLabel: INDEPENDENCE_STEPS[independence - 1] ?? "Sözel İpucu",
   };
 }
 

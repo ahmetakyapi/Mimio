@@ -10,7 +10,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { Plus, Sparkles, X, GripVertical } from "lucide-react";
+import { Plus, Sparkles, X, GripVertical, Copy, CalendarRange } from "lucide-react";
 import type {
   AppView,
   ClientProfile,
@@ -37,6 +37,7 @@ import {
   metricsFor,
   firstName,
   relativeDay,
+  titleTR,
 } from "@/lib/deniz-derive";
 import { Card, CardTitle, Eyebrow, MeterBar, ScreenHeader, SegmentedControl } from "./primitives";
 import { Portal } from "@/components/ui/Portal";
@@ -117,6 +118,37 @@ export function WeeklyPlanScreen({
   }, [plans, weekStart, scope, clientFilter, clients]);
 
   const planned = DAY_KEYS.reduce((n, d) => n + blocks[d].length, 0);
+
+  /*
+   * Boş hafta için şablon: bu haftadan önceki, en az bir bloğu olan en
+   * yakın hafta. Plan haftalık kaydediliyor; yeni bir hafta başladığında
+   * takvim bomboş açılıyor ve terapist aynı rutini yedi gün tek tek
+   * yeniden kuruyordu. Tek tıkla önceki haftanın düzeni (saatler, oyunlar,
+   * hedefler) bu haftaya kopyalanır; tamamlandı işaretleri taşınmaz.
+   */
+  const template = useMemo(() => {
+    const prior = plans
+      .filter((p) => p.weekStartDate.slice(0, 10) < weekStart)
+      .filter((p) => DAY_KEYS.some((d) => (p.days?.[d] ?? []).length > 0));
+    if (prior.length === 0) return null;
+    const latest = prior.reduce((m, p) => (p.weekStartDate > m ? p.weekStartDate : m), prior[0].weekStartDate).slice(0, 10);
+    const weekPlans = prior.filter((p) => p.weekStartDate.slice(0, 10) === latest && clients.some((c) => c.id === p.clientId));
+    const count = weekPlans.reduce((n, p) => n + DAY_KEYS.reduce((k, d) => k + (p.days?.[d]?.length ?? 0), 0), 0);
+    return count > 0 ? { weekStart: latest, plans: weekPlans, count } : null;
+  }, [plans, weekStart, clients]);
+
+  const copyTemplate = () => {
+    if (!template) return;
+    for (const p of template.plans) {
+      const items = DAY_KEYS.flatMap((day) =>
+        (p.days?.[day] ?? []).map((e) => ({
+          day,
+          entry: { gameKey: e.gameKey, goal: e.goal, ...(e.time ? { time: e.time } : {}) } as WeeklyPlanEntry,
+        })),
+      );
+      if (items.length) onAddEntries(p.clientId, items);
+    }
+  };
   const fillPct = weekCapacity > 0 ? Math.round((planned / weekCapacity) * 100) : 0;
 
   const balance = useMemo(() => {
@@ -144,7 +176,7 @@ export function WeeklyPlanScreen({
       <ScreenHeader
         meta={weekLabel}
         title="Haftalık Plan"
-        sub={`${planned} seans planlandı · ${weekCapacity} slot kapasite · doluluk %${fillPct}`}
+        sub={`${planned} Seans Planlandı · ${weekCapacity} Slot Kapasite · Doluluk %${fillPct}`}
         actions={
           <>
             <SegmentedControl
@@ -209,8 +241,46 @@ export function WeeklyPlanScreen({
           hâle geliyordu. Küçük ekranda aynı veri gün gün alt alta akıyor:
           her gün kendi başlığıyla bir bölüm, bloklar tam genişlikte.
         */}
-        <Card className="min-h-0 overflow-hidden" pad="p-[16px_18px]">
-          <div className="plan-week h-full">
+        <Card className="min-h-0 overflow-hidden relative flex flex-col" pad="p-[16px_18px]">
+          {/* Boş hafta: ızgaranın altındaki boş alan bir yol gösterici olur.
+              Önceden yedi "+" kutusunun altında ekranın dörtte üçü bomboş
+              kalıyordu; ne yapılacağı söylenmiyordu. */}
+          {planned === 0 && scope === "week" && (
+            <div className="order-last lg:absolute lg:inset-x-[18px] lg:top-[120px] lg:bottom-[18px] grid place-items-center max-lg:py-8">
+              <div className="text-center max-w-[26rem] px-4">
+                <span className="mx-auto mb-3.5 grid place-items-center w-12 h-12 rounded-2xl" style={{ background: "var(--color-primary-light)", color: "var(--color-primary)" }}>
+                  <CalendarRange size={22} strokeWidth={1.8} />
+                </span>
+                <p className="m-0 mb-1 font-display font-bold text-[15px] tracking-[-0.02em] text-(--color-text-strong)">Bu Hafta Henüz Planlanmadı</p>
+                <p className="m-0 mb-4 text-[12.5px] leading-[1.55] text-(--color-text-soft)">
+                  {template
+                    ? `${new Date(template.weekStart).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} haftasının ${template.count} seanslık düzenini tek tıkla bu haftaya taşıyabilir ya da güne tıklayarak yeni seans ekleyebilirsin.`
+                    : "Güne tıklayarak seans ekle ya da sağdaki hazır protokollerden birini uygula."}
+                </p>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {template && (
+                    <button
+                      type="button"
+                      onClick={copyTemplate}
+                      className="btn-signature inline-flex items-center gap-2 px-[17px] py-[10px] rounded-xl text-[12.5px] font-semibold cursor-pointer"
+                    >
+                      <Copy size={14} /> Geçen Haftayı Kopyala
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setComposer(todayKey)}
+                    disabled={clients.length === 0}
+                    className="inline-flex items-center gap-2 px-[17px] py-[10px] rounded-xl text-[12.5px] font-semibold cursor-pointer text-(--color-text-body) hover:text-(--color-primary) transition-colors"
+                    style={{ background: "var(--color-surface-strong)", border: "1px solid var(--color-line)" }}
+                  >
+                    <Plus size={14} /> Seans Planla
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          <div className={`plan-week ${planned === 0 && scope === "week" ? "lg:flex-none" : "h-full"}`}>
             {DAY_KEYS.map((day, i) => {
               const isToday = day === todayKey;
               const list = blocks[day];
@@ -242,19 +312,19 @@ export function WeeklyPlanScreen({
                       </span>
                       <span className="figure text-[15px] text-(--color-text-strong)">{dayDates[i].getDate()}</span>
                       {isToday && (
-                        <span className="text-[12px] font-semibold text-(--color-primary) lg:hidden">bugün</span>
+                        <span className="text-[12px] font-semibold text-(--color-primary) lg:hidden">Bugün</span>
                       )}
                       {/* Sayaç telefonda 8px'te okunmuyordu; küçük bir sayı
                           rozeti oldu. Boş günde hiç basılmaz — yanındaki
                           "Seans Ekle" satırı zaten "burada seans yok" diyor. */}
                       {!empty && (
                         <span className="ml-auto shrink-0 rounded-full px-[7px] py-[2px] text-[12px] font-semibold text-(--color-text-soft) lg:hidden" style={{ background: "var(--color-surface-strong)" }}>
-                          {list.length} seans
+                          {list.length} Seans
                         </span>
                       )}
                     </div>
                     <span className="hidden lg:block mt-[3px] text-[12px] font-medium text-(--color-text-soft)">
-                      {list.length} seans
+                      {list.length} Seans
                     </span>
                   </div>
 
@@ -342,7 +412,7 @@ export function WeeklyPlanScreen({
           </div>
 
           <Card className="shrink-0" pad="p-[15px_17px]">
-            <Eyebrow className="mb-3">Alan Dengesi</Eyebrow>
+            <CardTitle className="block mb-3 !text-[13px]">Alan Dengesi</CardTitle>
             {balance.map((b) => (
               <div key={b.key} className="mb-[9px]">
                 <div className="flex justify-between mb-1">
@@ -369,7 +439,7 @@ export function WeeklyPlanScreen({
           </Card>
 
           <Card className="flex-1 min-h-0 flex flex-col" pad="p-[15px_17px]">
-            <Eyebrow className="mb-2.5">Hazır Protokoller</Eyebrow>
+            <CardTitle className="block mb-2.5 !text-[13px]">Hazır Protokoller</CardTitle>
             <div className="flex-1 overflow-y-auto min-h-0">
               {THERAPY_PROTOCOLS.slice(0, 5).map((p) => (
                 <button
@@ -384,7 +454,7 @@ export function WeeklyPlanScreen({
                       {p.name}
                     </span>
                     <span className="block text-[12px] text-(--color-text-soft) mt-px truncate">
-                      {p.duration} hafta · {p.frequency}
+                      {p.duration} Hafta · {titleTR(p.frequency)}
                     </span>
                   </span>
                   <Plus size={13} strokeWidth={2} className="shrink-0 text-(--color-primary)" />
@@ -591,7 +661,7 @@ function ProtocolPanel({
           <div className="flex items-start justify-between gap-4 mb-4">
             <div className="min-w-0">
               <span className="block text-[12px] font-semibold" style={{ color: protocol.color }}>
-                {protocol.domain}
+                {titleTR(protocol.domain)}
               </span>
               <CardTitle className="block mt-1 !text-[15px]">{protocol.name}</CardTitle>
               <p className="text-[12.5px] text-(--color-text-soft) mt-1.5 mb-0 leading-relaxed">{protocol.description}</p>
@@ -752,7 +822,7 @@ function Composer({
                   const d = gameDomain(g.key as PlatformGameKey);
                   return (
                     <option key={g.key} value={g.key}>
-                      {g.title} — {d ? DOMAIN_META[d].label : g.kicker}
+                      {g.title} — {d ? DOMAIN_META[d].label : titleTR(g.kicker)}
                     </option>
                   );
                 })}

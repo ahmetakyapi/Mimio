@@ -269,7 +269,7 @@ export function SessionReviewScreen({
                 </h2>
                 {rounds.length > 0 && (
                   <span className="numeral text-[12px] font-semibold" style={{ color: "var(--color-accent-green)" }}>
-                    {correct} / {rounds.length} doğru
+                    {correct} / {rounds.length} Doğru
                   </span>
                 )}
               </div>
