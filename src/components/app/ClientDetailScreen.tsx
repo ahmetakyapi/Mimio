@@ -30,11 +30,12 @@ import {
   domainColor,
   shortDate,
   INDEPENDENCE_STEPS,
+  titleTR,
 } from "@/lib/deniz-derive";
 import { normalizeScore, GAME_SCORE_SCALE } from "@/lib/game-constants";
 import { SessionTrendChart } from "@/components/shared/SessionTrendChart";
 import { GrowthCurve } from "@/components/shared/GrowthCurve";
-import { Avatar, Card, CardTitle, Eyebrow, ScoreRing, ScreenHeader, SegmentedControl, Tag, btnGhost } from "./primitives";
+import { Avatar, Card, CardTitle, ScoreRing, ScreenHeader, SegmentedControl, Tag, btnGhost } from "./primitives";
 
 const TARGET_SCORE = 85;
 
@@ -97,13 +98,13 @@ export function ClientDetailScreen({
      sarıyordu. */
   const tagRow = (
     <>
-      {client.ageGroup && <Tag tone="primary">{client.ageGroup} yaş</Tag>}
+      {client.ageGroup && <Tag tone="primary">{client.ageGroup} Yaş</Tag>}
       {(client.tags ?? []).slice(0, 1).map((t) => (
-        <Tag key={t} tone="primary">{t}</Tag>
+        <Tag key={t} tone="primary">{titleTR(t)}</Tag>
       ))}
-      {client.primaryGoal && <Tag tone="green">{client.primaryGoal}</Tag>}
-      <Tag tone="amber">{m.independenceLabel} · {m.independence}/5</Tag>
-      <Tag tone="violet">{m.sessionCount} seans</Tag>
+      {client.primaryGoal && <Tag tone="green">{titleTR(client.primaryGoal)}</Tag>}
+      <Tag tone="amber">{titleTR(m.independenceLabel)} · {m.independence}/5</Tag>
+      <Tag tone="violet">{m.sessionCount} Seans</Tag>
     </>
   );
 
@@ -203,15 +204,15 @@ export function ClientDetailScreen({
         </button>
       </div>
 
-      <div className="grid gap-4 max-lg:gap-3 flex-1 min-h-0 deniz-split" style={{ ["--split" as string]: "262px minmax(0,1fr) 268px" }}>
+      <div className="grid gap-4 max-lg:gap-3 flex-1 min-h-0 deniz-split" style={{ ["--split" as string]: "272px minmax(0,1fr) 320px" }}>
         {/* ── Sol: sabit bilgi (telefonda en sona iner) ── */}
         <div className="flex flex-col gap-3.5 max-lg:gap-3 min-h-0 overflow-y-auto max-lg:order-3">
-          <Card pad="p-[18px_20px]">
-            <Eyebrow className="mb-2.5">Profil</Eyebrow>
+          <Card pad="p-[18px_20px]" className="shrink-0">
+            <CardTitle className="block mb-1.5">Profil</CardTitle>
             <Row label="Doğum" value={client.birthDate ? new Date(client.birthDate).toLocaleDateString("tr-TR") : "—"} />
-            <Row label="Yaş grubu" value={client.ageGroup || "—"} />
-            <Row label="Destek" value={client.supportLevel || "—"} />
-            <Row label="Zorluk" value={client.difficultyLevel || "—"} />
+            <Row label="Yaş Grubu" value={client.ageGroup || "—"} />
+            <Row label="Destek" value={client.supportLevel ? titleTR(client.supportLevel) : "—"} />
+            <Row label="Zorluk" value={client.difficultyLevel ? titleTR(client.difficultyLevel) : "—"} />
             <Row label="Terapist" value={therapistName} last />
             {/* Arşiv — yıkıcı eylem köşede ve sessiz durur; onay MimioApp'teki
                 ConfirmDialog'dan geçer. Daha önce arşivleme hiçbir ekrandan
@@ -225,8 +226,8 @@ export function ClientDetailScreen({
             </button>
           </Card>
 
-          <Card pad="p-[18px_20px]">
-            <Eyebrow className="mb-3">Bağımsızlık Ölçeği</Eyebrow>
+          <Card pad="p-[18px_20px]" className="shrink-0">
+            <CardTitle className="block mb-2.5">Bağımsızlık Ölçeği</CardTitle>
             {INDEPENDENCE_STEPS.map((label, i) => {
               const step = i + 1;
               const reached = step <= m.independence;
@@ -259,27 +260,38 @@ export function ClientDetailScreen({
                   <span
                     className="text-[12px] shrink-0"
                     style={{
-                      width: 96,
+                      width: 104,
                       fontWeight: current ? 700 : 400,
                       color: current ? "var(--color-text-strong)" : "var(--color-text-soft)",
                     }}
                   >
-                    {label}
+                    {titleTR(label)}
                   </span>
                 </div>
               );
             })}
           </Card>
 
+          {/* Son notlar — önceden tek notun ilk 180 harfi, altında sütunun
+              geri kalanını boş dolduran bir degrade alan vardı. Şimdi son üç
+              not, tarih ve tür etiketiyle; kart kalan yüksekliği gerçek
+              içerikle doldurur, fazlası kendi içinde kayar. */}
           <div
-            className="rounded-[18px] flex-1"
+            className="rounded-[18px] lg:flex-1 lg:min-h-[180px] flex flex-col"
             style={{
               padding: "16px 18px",
               background: "var(--gradient-signature-soft)",
               border: "1px solid var(--color-line-strong)",
             }}
           >
-            <Eyebrow className="!text-(--color-primary-ink) mb-2.5">Son Not</Eyebrow>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <CardTitle className="!text-(--color-primary-ink)">Son Notlar</CardTitle>
+              {clientNotes.length > 0 ? (
+                <button type="button" onClick={() => setTab("notes")} className="text-[12px] font-semibold text-(--color-primary) bg-transparent border-none p-0 cursor-pointer hover:underline">
+                  Tümü · {clientNotes.length}
+                </button>
+              ) : null}
+            </div>
             {clientNotes.length === 0 ? (
               <p className="m-0 text-[12px] leading-[1.55] text-(--color-text-soft)">
                 Bu danışan için henüz not yok.{" "}
@@ -288,13 +300,17 @@ export function ClientDetailScreen({
                 </button>
               </p>
             ) : (
-              <p className="m-0 text-[12px] leading-[1.55] text-(--color-text-body)">
-                {clientNotes[0].content?.slice(0, 180) || "—"}
-                {(clientNotes[0].content?.length ?? 0) > 180 ? "…" : ""}
-                <strong className="block mt-2 font-bold text-(--color-text-strong)">
-                  {shortDate(new Date(clientNotes[0].createdAt))}
-                </strong>
-              </p>
+              <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+                {clientNotes.slice(0, 3).map((n) => (
+                  <div key={n.id} className="rounded-[12px] p-[10px_12px] bg-(--color-surface-strong)">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="numeral text-[12px] font-semibold text-(--color-text-strong)">{shortDate(new Date(n.createdAt))}</span>
+                      {n.noteMode && <span className="text-[11.5px] font-semibold text-(--color-primary-ink)">{NOTE_MODE_LABELS[n.noteMode]}</span>}
+                    </div>
+                    <p className="m-0 text-[12px] leading-[1.5] text-(--color-text-body) line-clamp-4">{n.content || "—"}</p>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
@@ -311,7 +327,7 @@ export function ClientDetailScreen({
                   <div className="min-w-0">
                     <CardTitle>Gelişim Eğrisi</CardTitle>
                     <div className="text-[12px] text-(--color-text-soft) mt-0.5">
-                      {curve.length} seans · normalize skor
+                      {curve.length} Seans · Normalize Skor
                     </div>
                   </div>
                   <div className="max-lg:[&>div]:w-full max-lg:[&_button]:flex-1">
@@ -331,7 +347,7 @@ export function ClientDetailScreen({
                 <GrowthCurve sessions={curve} target={TARGET_SCORE} />
               </Card>
 
-              <SessionHistory sessions={m.sessions.slice().reverse().slice(0, 6)} total={m.sessionCount} onAll={() => setTab("sessions")} />
+              <SessionHistory sessions={m.sessions.slice().reverse()} total={m.sessionCount} onAll={() => setTab("sessions")} />
             </>
           )}
 
@@ -399,9 +415,9 @@ export function ClientDetailScreen({
 
         {/* ── Sağ: karar (telefonda orta sütunun hemen altında) ── */}
         <div className="flex flex-col gap-3.5 max-lg:gap-3 min-h-0 overflow-y-auto max-lg:order-2">
-          <Card pad="p-[18px_20px] max-lg:p-[16px_14px]">
+          <Card pad="p-[18px_20px] max-lg:p-[16px_14px]" className="shrink-0">
             <div className="flex items-center justify-between gap-3 mb-3.5">
-              <Eyebrow>Hedefler</Eyebrow>
+              <CardTitle>Hedefler</CardTitle>
               {/* Hedefler daha önce yalnızca seed'den gelebiliyordu: ekleme
                   formu ve ilerleme güncelleme hiçbir yerden açılmıyordu. */}
               <button
@@ -424,14 +440,16 @@ export function ClientDetailScreen({
                   const pct = g.targetValue > 0 ? Math.round((g.currentValue / g.targetValue) * 100) : 0;
                   return (
                     <div key={g.id} className="flex items-center gap-3 group max-lg:flex-wrap max-lg:gap-y-1.5">
-                      <ScoreRing value={pct} size={58} />
+                      <ScoreRing value={pct} size={50} />
                       <div className="min-w-0 flex-1">
                         {/* Telefonda tek satır hedef adını "G…"ye indiriyordu; iki satır hakkı var. */}
-                        <div className="text-[12.5px] font-semibold text-(--color-text-strong) truncate max-lg:whitespace-normal max-lg:line-clamp-2">
-                          {g.title}
+                        {/* Başlık iki satır hakkıyla: 268px'lik sütunda tek satır
+                            "Blok Açıkl…" diye kesiliyordu. */}
+                        <div className="text-[12.5px] font-semibold leading-snug text-(--color-text-strong) line-clamp-2" title={g.title}>
+                          {titleTR(g.title)}
                         </div>
-                        <div className="text-[12px] text-(--color-text-soft) mt-0.5 truncate">
-                          Hedef {g.targetValue} · şu an {g.currentValue}
+                        <div className="numeral text-[12px] text-(--color-text-soft) mt-0.5">
+                          {g.currentValue} / {g.targetValue}
                         </div>
                       </div>
                       {/* İlerleme tek dokunuşla işlenir — seans arasında form açtırmak fazla tören.
@@ -481,7 +499,7 @@ export function ClientDetailScreen({
             veri kartlarından ayırsın.
           */}
           <div
-            className="rounded-[18px] relative overflow-hidden p-[18px_20px] max-lg:p-[16px_14px]"
+            className="rounded-[18px] relative overflow-hidden shrink-0 p-[18px_20px] max-lg:p-[16px_14px]"
             style={{ background: "#0a1524" }}
           >
             <div
@@ -526,9 +544,61 @@ export function ClientDetailScreen({
               </button>
             </div>
           </div>
+
+          <GamePerformance sessions={m.sessions} />
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Oyun bazında performans — sağ sütunun kalan yüksekliğini dolduran, her
+ * oyunun seans sayısını ve normalize ortalamasını alan rengiyle gösteren
+ * liste. Terapistin "hangi alanda güçlü, hangisi geride" sorusunun cevabı.
+ */
+function GamePerformance({ sessions }: { readonly sessions: readonly RecentSessionEntry[] }) {
+  const rows = useMemo(() => {
+    const by = new Map<string, number[]>();
+    for (const s of sessions) {
+      const arr = by.get(s.gameKey) ?? [];
+      arr.push(Math.round(normalizeScore(s.gameKey as never, s.score) * 100));
+      by.set(s.gameKey, arr);
+    }
+    return Array.from(by.entries())
+      .map(([k, xs]) => ({ k, count: xs.length, avg: Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) }))
+      .sort((a, b) => b.count - a.count);
+  }, [sessions]);
+
+  return (
+    <Card className="lg:flex-1 flex flex-col lg:min-h-[160px]" pad="p-[18px_20px] max-lg:p-[16px_14px]">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <CardTitle>Oyun Bazında</CardTitle>
+        <span className="text-[12px] font-semibold text-(--color-text-soft)">Ort. Skor</span>
+      </div>
+      {rows.length === 0 ? (
+        <p className="m-0 text-[12px] text-(--color-text-soft)">Henüz seans kaydı yok.</p>
+      ) : (
+        <ul className="list-none m-0 p-0 flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+          {rows.map((r) => (
+            <li key={r.k} className="min-w-0">
+              <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                <span className="text-[12.5px] font-semibold text-(--color-text-strong) truncate">{gameTitle(r.k as never)}</span>
+                <span className="shrink-0 text-[12px] text-(--color-text-soft)">
+                  {r.count} Seans · <span className="numeral font-semibold text-(--color-text-strong)">{r.avg}</span>
+                </span>
+              </div>
+              <span className="block h-1.5 rounded-full bg-(--color-line) overflow-hidden">
+                <span
+                  className="block h-full rounded-full origin-left"
+                  style={{ transform: `scaleX(${r.avg / 100})`, background: domainColor(r.k as never) }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -580,7 +650,7 @@ function SessionHistory({
             Tümü · {total}
           </button>
         ) : (
-          <span className="shrink-0 text-[12px] font-semibold text-(--color-text-soft)">{total} seans</span>
+          <span className="shrink-0 text-[12px] font-semibold text-(--color-text-soft)">{total} Seans</span>
         )}
       </div>
       {sessions.length === 0 ? (
@@ -607,7 +677,7 @@ function SessionHistory({
                 <div className="text-[12.5px] font-bold text-(--color-text-strong) truncate">{gameTitle(s.gameKey)}</div>
                 <div className="text-[12px] text-(--color-text-soft) truncate">
                   <span className="numeral lg:hidden">{shortDate(new Date(s.playedAt))} · </span>
-                  {gameKicker(s.gameKey)}
+                  {titleTR(gameKicker(s.gameKey))}
                 </div>
               </div>
               {/* Listede ham puan kendi biriminde, altında normalize karşılığı:
@@ -629,7 +699,7 @@ function SessionHistory({
                         söyleyen kısım o. */}
                     <span className="block text-[12px] text-(--color-text-soft) mt-1 whitespace-nowrap">
                       <span className="max-md:hidden">
-                        {GAME_SCORE_SCALE[s.gameKey as keyof typeof GAME_SCORE_SCALE]?.unit ?? "puan"} ·{" "}
+                        {titleTR(GAME_SCORE_SCALE[s.gameKey as keyof typeof GAME_SCORE_SCALE]?.unit ?? "puan")} ·{" "}
                       </span>
                       %{pct}
                     </span>

@@ -189,9 +189,10 @@ export function GrowthCurve({
               y={y(target) - 5}
               textAnchor="start"
               className="numeral"
-              style={{ fontSize: targetFs, fontWeight: 600, fill: "var(--color-accent-green)" }}
+              /* Hale: eğri etiketin üstünden geçtiğinde yazı okunur kalsın. */
+              style={{ fontSize: targetFs, fontWeight: 600, fill: "var(--color-accent-green)", paintOrder: "stroke", stroke: "var(--color-surface-strong)", strokeWidth: 3, strokeLinejoin: "round" }}
             >
-              hedef {target}
+              Hedef {target}
             </text>
 
             <g clipPath={`url(#gc-draw-${uid})`}>
@@ -215,17 +216,23 @@ export function GrowthCurve({
             {lastI - best >= 2 && values[best] - values[lastI] >= 3 && hi === null && (
               <g>
                 <text x={xs[best]} y={pts[best][1] - 10} textAnchor="middle" className="numeral" style={{ fontSize: axisFs, fontWeight: 600, fill: "var(--color-text-soft)" }}>
-                  en iyi {values[best]}
+                  En İyi {values[best]}
                 </text>
               </g>
             )}
 
             {/* Son değer — eğrinin bittiği yerde. */}
-            {hi === null && (
+            {hi === null && (() => {
+              /* Değer tavana yakınsa rozet noktanın altına iner; üstte
+                 SVG'nin dışına taşıp kesiliyordu (100'lük seansta yalnızca
+                 rozetin alt kenarı görünüyordu). */
+              const below = pts[lastI][1] - 28 < 2;
+              const by = below ? pts[lastI][1] + 10 : pts[lastI][1] - 28;
+              return (
               <g>
                 <rect
                   x={Math.min(W - pad.r - 34, xs[lastI] - 17)}
-                  y={pts[lastI][1] - 28}
+                  y={by}
                   width={34}
                   height={18}
                   rx={6}
@@ -233,7 +240,7 @@ export function GrowthCurve({
                 />
                 <text
                   x={Math.min(W - pad.r - 17, xs[lastI])}
-                  y={pts[lastI][1] - 18.5}
+                  y={by + 9.5}
                   textAnchor="middle"
                   dominantBaseline="middle"
                   className="numeral"
@@ -242,7 +249,8 @@ export function GrowthCurve({
                   {values[lastI]}
                 </text>
               </g>
-            )}
+              );
+            })()}
 
             {hi !== null && (
               <line x1={xs[hi]} x2={xs[hi]} y1={pad.t - 4} y2={H - pad.b} stroke="var(--color-primary)" strokeOpacity={0.35} strokeDasharray="3 3" />

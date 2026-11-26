@@ -30,7 +30,7 @@ import { GrowthCurve } from "@/components/shared/GrowthCurve";
 import { useMemo, useState } from "react";
 import { Download, FileText, Share2 } from "lucide-react";
 import type { ClientProfile, RecentSessionEntry, ClientGoal } from "@/lib/platform-data";
-import { gameTitle, metricsFor, INDEPENDENCE_STEPS, independenceOf } from "@/lib/deniz-derive";
+import { gameTitle, metricsFor, INDEPENDENCE_STEPS, independenceOf, titleTR } from "@/lib/deniz-derive";
 import { normalizeScore } from "@/lib/game-constants";
 import { Avatar, Eyebrow, ScreenHeader, StepBar, btnGhost } from "./primitives";
 import { BlockMark } from "@/components/brand/BlockMark";
@@ -341,7 +341,7 @@ export function ProgressReportScreen({
               <div className={`glass rounded-[18px] ${CARD_PAD}`}>
                 <div className="flex items-baseline justify-between gap-3 mb-3">
                   <h3 className="font-display m-0 text-[14px] font-bold tracking-[-0.02em] text-(--color-text-strong)">Gelişim Eğrisi</h3>
-                  <span className="text-[12px] text-(--color-text-soft)">{scoped.length} seans · normalize skor</span>
+                  <span className="text-[12px] text-(--color-text-soft)">{scoped.length} Seans · Normalize Skor</span>
                 </div>
                 {/* Danışan detayıyla aynı eğri: hedef bandı, son değer ve seans
                     okuyucusu. Rapor yazdırılırken de aynı biçimde basılır. */}
@@ -371,10 +371,10 @@ export function ProgressReportScreen({
                     </span>
                     <span className="numeral text-[12px] text-(--color-text-body)">
                       {g.count}
-                      <span className="hidden max-[560px]:inline font-medium text-(--color-text-soft)"> seans</span>
+                      <span className="hidden max-[560px]:inline font-medium text-(--color-text-soft)"> Seans</span>
                     </span>
                     <span className="numeral text-[12px] font-semibold text-(--color-primary)">
-                      <span className="hidden max-[560px]:inline font-medium text-(--color-text-soft)">ort. </span>
+                      <span className="hidden max-[560px]:inline font-medium text-(--color-text-soft)">Ort. </span>
                       {g.avg}
                     </span>
                     <span
@@ -399,7 +399,7 @@ export function ProgressReportScreen({
                         {/* Uzun hedef başlığı sayıyı ezmesin: başlık sarar,
                             "12 / 20" hiçbir genişlikte kırılmaz. */}
                         <div className="flex items-baseline justify-between gap-3 mb-1.5">
-                          <span className="text-[12px] font-semibold text-(--color-text-body) min-w-0">{g.title}</span>
+                          <span className="text-[12px] font-semibold text-(--color-text-body) min-w-0">{titleTR(g.title)}</span>
                           <span className="numeral text-[12px] font-semibold shrink-0" style={{ color: "var(--color-primary)" }}>
                             {g.currentValue} / {g.targetValue}
                           </span>
@@ -427,7 +427,7 @@ export function ProgressReportScreen({
                   <span className="hidden shrink-0 max-[560px]:inline-flex">
                     <StepBar value={m.independence} width={18} height={7} />
                   </span>
-                  <span className="text-[12px] font-semibold text-(--color-text-strong) min-w-0">{m.independenceLabel}</span>
+                  <span className="text-[12px] font-semibold text-(--color-text-strong) min-w-0">{titleTR(m.independenceLabel)}</span>
                   <span className="numeral ml-auto shrink-0 text-[12px] text-(--color-text-soft)">{m.independence} / 5</span>
                 </div>
               </div>
@@ -510,7 +510,7 @@ export function ProgressReportScreen({
               {client && <Avatar name={client.displayName} id={client.id} size={30} radius={10} />}
               <span className="min-w-0">
                 <span className="block text-[12px] font-bold text-(--color-text-strong) truncate">{shown(client.displayName)}</span>
-                <span className="block text-[12px] text-(--color-text-soft)">{scoped.length} seans · {periodLabel}</span>
+                <span className="block text-[12px] text-(--color-text-soft)">{scoped.length} Seans · {periodLabel}</span>
               </span>
             </div>
           </div>
