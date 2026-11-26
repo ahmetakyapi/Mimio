@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   animate,
   motion,
   useAnimationFrame,
   useInView,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -25,6 +26,8 @@ import {
  */
 
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+/** Uzun, yumuşak iniş — tüm bölüm girişleri aynı eğriyi paylaşır. */
+export const EASE_APPLE = [0.16, 1, 0.3, 1] as const;
 
 /**
  * `useReducedMotion`, ama ilk boyamada her zaman `false`.
@@ -123,9 +126,9 @@ export function Rise({
     <motion.div
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y, filter: "blur(6px)" }}
-      animate={show ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
-      transition={reduced ? { duration: 0 } : { duration: 0.9, delay, ease: EASE_OUT }}
+      initial={{ opacity: 0, y }}
+      animate={show ? { opacity: 1, y: 0 } : undefined}
+      transition={reduced ? { duration: 0 } : { duration: 1, delay, ease: EASE_APPLE }}
     >
       {children}
     </motion.div>
@@ -152,55 +155,38 @@ export function ScrubWords({
 }) {
   const ref = useRef<HTMLParagraphElement | null>(null);
   const reduced = useReducedMotionSafe();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.88", "end 0.42"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.9", "end 0.5"] });
+  // Hafif yay: tekerlek adımlarındaki sıçramayı yumuşatır, gecikme hissettirmez.
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
   const words = text.split(" ");
 
+  /*
+   * Performans: önceden her kelime kendi opaklık + y dönüşümünü taşıyordu
+   * (~35 motion değeri, kare başına ~70 stil yazımı) ve kelimeler dikeyde
+   * titriyordu. Şimdi kare başına tek yazım: paragrafa `--p` (0…kelime
+   * sayısı) verilir, her kelimenin opaklığını CSS kendi `--i` sırasından
+   * hesaplar. Dikey hareket yok — satırlar kıpırdamaz, harfler kesilmez.
+   */
+  useMotionValueEvent(progress, "change", (v) => {
+    ref.current?.style.setProperty("--p", String(v * (words.length + 2)));
+  });
+
   return (
-    <p ref={ref} className={className}>
+    <p
+      ref={ref}
+      className={`${className ?? ""} scrub-words`}
+      data-reduced={reduced || undefined}
+      style={{ ["--p" as string]: 0 }}
+    >
       {words.map((w, i) => {
-        const start = i / words.length;
-        const end = start + 1 / words.length;
         const isAccent = accent.includes(w.replace(/[.,;:!?]/g, ""));
         return (
-          <ScrubWord
-            key={i}
-            progress={scrollYProgress}
-            range={[start, end]}
-            accent={isAccent}
-            reduced={!!reduced}
-          >
-            {w}
-          </ScrubWord>
+          <span key={i} className={isAccent ? "scrub-word scrub-accent" : "scrub-word"} style={{ ["--i" as string]: i }}>
+            {w}{" "}
+          </span>
         );
       })}
     </p>
-  );
-}
-
-function ScrubWord({
-  children,
-  progress,
-  range,
-  accent,
-  reduced,
-}: {
-  readonly children: string;
-  readonly progress: MotionValue<number>;
-  readonly range: [number, number];
-  readonly accent: boolean;
-  readonly reduced: boolean;
-}) {
-  const opacity = useTransform(progress, range, [0.14, 1]);
-  const y = useTransform(progress, range, [6, 0]);
-  return (
-    <span className="scrub-word">
-      <motion.span
-        style={reduced ? { opacity: 1, y: 0 } : { opacity, y }}
-        className={accent ? "scrub-accent" : undefined}
-      >
-        {children}
-      </motion.span>{" "}
-    </span>
   );
 }
 
@@ -252,7 +238,7 @@ function wrap(min: number, max: number, v: number) {
  */
 export function VelocityMarquee({
   children,
-  baseVelocity = -2,
+  baseVelocity = -0.5,
   className,
 }: {
   readonly children: ReactNode;
@@ -263,27 +249,32 @@ export function VelocityMarquee({
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
-  const smoothVelocity = useSpring(scrollVelocity, { damping: 50, stiffness: 400 });
-  const velocityFactor = useTransform(smoothVelocity, [-1000, 0, 1000], [-4, 0, 4], { clamp: false });
-  const skew = useTransform(smoothVelocity, [-2000, 0, 2000], [7, 0, -7]);
-  const x = useTransform(baseX, (v) => `${wrap(-25, 0, v)}%`);
+  const smoothVelocity = useSpring(scrollVelocity, { damping: 60, stiffness: 160 });
+  /*
+   * Kaydırma hızı şeridi en fazla ~2.2 kat hızlandırır (önceden 4 kat ve
+   * sınırsızdı; hızlı kaydırmada yazı okunmaz hâle geliyordu). Eğilme
+   * kaldırıldı: dev harfleri bozuyor ve her karede yeniden boyamaya
+   * neden oluyordu.
+   */
+  const velocityFactor = useTransform(smoothVelocity, [-2500, 0, 2500], [-1.2, 0, 1.2], { clamp: true });
+  const x = useTransform(baseX, (v) => `translate3d(${wrap(-25, 0, v)}%,0,0)`);
   const direction = useRef(1);
   const ref = useRef<HTMLDivElement | null>(null);
-  const inView = useInView(ref);
+  const inView = useInView(ref, { margin: "100px 0px" });
 
   useAnimationFrame((_, delta) => {
     if (reduced || !inView) return;
-    let moveBy = direction.current * baseVelocity * (delta / 1000);
+    let moveBy = direction.current * baseVelocity * (Math.min(delta, 64) / 1000);
     const vf = velocityFactor.get();
-    if (vf < 0) direction.current = -1;
-    else if (vf > 0) direction.current = 1;
-    moveBy += direction.current * moveBy * vf;
+    if (vf < -0.05) direction.current = -1;
+    else if (vf > 0.05) direction.current = 1;
+    moveBy += moveBy * Math.abs(vf);
     baseX.set(baseX.get() + moveBy);
   });
 
   return (
-    <div ref={ref} className={`overflow-hidden whitespace-nowrap flex flex-nowrap ${className ?? ""}`}>
-      <motion.div className="flex flex-nowrap shrink-0" style={{ x, skewX: reduced ? 0 : skew }}>
+    <div ref={ref} className={`marquee-clip whitespace-nowrap flex flex-nowrap ${className ?? ""}`}>
+      <motion.div className="flex flex-nowrap shrink-0 will-change-transform" style={{ transform: x }}>
         {[0, 1, 2, 3].map((k) => (
           <span key={k} className="flex flex-nowrap shrink-0" aria-hidden={k > 0 || undefined}>
             {children}
@@ -291,6 +282,41 @@ export function VelocityMarquee({
         ))}
       </motion.div>
     </div>
+  );
+}
+
+/* ───────────────────────── Bölüm sahnesi ───────────────────────── */
+
+/**
+ * Bölüm içeriği ekrana girerken hafifçe geriden öne gelir: %95.5 ölçekten
+ * ve 64px aşağıdan, okur bölümün başına vardığında tam yerine oturur.
+ * Hareket kaydırmaya bağlıdır (zamana değil) — okur durursa sahne de durur,
+ * geri kaydırırsa geri çekilir. Tüm büyük bölümler aynı eğriyi paylaşır;
+ * sayfa tek bir ritimle akar. Yalnızca `transform`: boyama tetiklemez.
+ */
+export function SectionStage({
+  children,
+  className,
+  style,
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+  readonly style?: CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const reduced = useReducedMotionSafe();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.3"] });
+  const p = useSpring(scrollYProgress, { stiffness: 110, damping: 28, mass: 0.35, restDelta: 0.0005 });
+  const scale = useTransform(p, [0, 1], [0.955, 1]);
+  const y = useTransform(p, [0, 1], [64, 0]);
+  return (
+    <motion.div
+      ref={ref}
+      className={className}
+      style={reduced ? { ...style, scale: 1, y: 0 } : { ...style, scale, y, transformOrigin: "50% 0%" }}
+    >
+      {children}
+    </motion.div>
   );
 }
 

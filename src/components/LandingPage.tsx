@@ -51,7 +51,7 @@ import {
   TiltCard,
   TrustMarquee,
 } from "./landing/LandingExtras";
-import { CountUp, MaskLines, Rise, ScrollPerspective, ScrollRail, ScrubWords, useReducedMotionSafe } from "./motion/Reveal";
+import { CountUp, EASE_APPLE, MaskLines, Rise, ScrollPerspective, ScrollRail, ScrubWords, SectionStage, useReducedMotionSafe } from "./motion/Reveal";
 import { setScrollLocked, smoothScrollTo } from "./motion/SmoothScroll";
 import { useIntroDone } from "./motion/Intro";
 
@@ -225,18 +225,23 @@ const PERSONA_DURATION_MS = 5200;
 /** Kullanıcı sekmeye dokunduktan sonra zamanlayıcının susacağı süre. */
 const PERSONA_GRACE_MS = 9000;
 
+/*
+ * Bölüm girişleri tek bir dil konuşur: aynı mesafe, aynı süre, aynı uzun
+ * iniş eğrisi. Bulanıklık (`filter: blur`) kaldırıldı — her karede yeniden
+ * boyama gerektiriyor, kaydırma sırasında kare düşürüyordu.
+ */
 const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease } },
+  hidden: { opacity: 0, y: 36 },
+  visible: { opacity: 1, y: 0, transition: { duration: 1, ease: EASE_APPLE } },
 };
 
 const scaleIn = {
-  hidden: { opacity: 0, y: 40, scale: 0.94, filter: "blur(8px)" },
-  visible: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { duration: 0.9, ease } },
+  hidden: { opacity: 0, y: 44, scale: 0.96 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 1.1, ease: EASE_APPLE } },
 };
 
 const stagger = {
-  visible: { transition: { staggerChildren: 0.1 } },
+  visible: { transition: { staggerChildren: 0.09 } },
 };
 
 /* ══════════════════════════════════════════════════════════════ */
@@ -332,9 +337,18 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
     offset: ["start start", "end start"],
   });
   const heroEased = useSpringFM(heroProgress, SCROLL_SPRING);
-  const heroY = useTransform(heroEased, [0, 1], [0, reducedMotion ? 0 : -72]);
-  const heroOpacity = useTransform(heroEased, [0, 1], [1, reducedMotion ? 1 : 0.62]);
-  const parallaxMockY = useTransform(heroEased, [0, 1], [0, reducedMotion ? 0 : 54]);
+  /*
+   * Çıkış iki katmanlı: metin öne, hızla yukarı süzülüp söner; sahne
+   * (seans kartı) daha yavaş kalır ve hafifçe geri çekilir. Göz önce
+   * metni bırakır, kart bir an daha ekranda kalır — ardından gelen
+   * bölüm kartın üstünden geçer gibi okunur. Başlık ölçeklenmez
+   * (büyük yazıda ölçek titreşimi bulanıklık yapıyordu).
+   */
+  const heroTextY = useTransform(heroEased, [0, 1], [0, reducedMotion ? 0 : -150]);
+  const heroTextOpacity = useTransform(heroEased, [0, 0.6], [1, reducedMotion ? 1 : 0]);
+  const parallaxMockY = useTransform(heroEased, [0, 1], [0, reducedMotion ? 0 : 70]);
+  const heroStageScale = useTransform(heroEased, [0, 1], [1, reducedMotion ? 1 : 0.9]);
+  const heroStageOpacity = useTransform(heroEased, [0.35, 1], [1, reducedMotion ? 1 : 0.25]);
 
   /*
    * Üst çubuğun durumu `scroll` olayıyla değil Motion'ın kendi değeriyle
@@ -683,13 +697,13 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           transition={{ duration: 1.6, delay: 0.3 }}
         />
 
-        <motion.div
-          style={{ y: heroY, opacity: heroOpacity }}
-          className="shell shell-wide relative"
-        >
+        <div className="shell shell-wide relative">
           <div className="grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-y-2 sm:gap-y-6 lg:gap-x-6 xl:gap-x-10 items-center">
             {/* Sol — tez */}
-            <div className="flex flex-col items-start gap-4 sm:gap-6">
+            <motion.div
+              style={{ y: heroTextY, opacity: heroTextOpacity }}
+              className="flex flex-col items-start gap-4 sm:gap-6"
+            >
               {/*
                 Başlık satır satır, kendi maskesinin altından yükselir. Önceki
                 kurguda başlık tek blok olarak kayıyordu; satırların ağırlık
@@ -783,7 +797,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
                   ))}
                 </p>
               </Rise>
-            </div>
+            </motion.div>
 
             {/*
               Sağ — tek bir ölçümün büyütülmüş hâli.
@@ -802,12 +816,15 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               style={{ y: parallaxMockY }}
               className="relative lg:-mr-4 xl:-mr-8 max-lg:-mx-2"
             >
-              <HeroStage progress={heroEased} tiltX={cardRY} tiltY={cardRX} play={introDone} />
+              <motion.div style={{ scale: heroStageScale, opacity: heroStageOpacity, transformOrigin: "50% 30%" }}>
+                <HeroStage progress={heroEased} tiltX={cardRY} tiltY={cardRX} play={introDone} />
+              </motion.div>
             </motion.div>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Kaydırma ipucu — yalnızca kahraman tam ekranken (lg). */}
+        {/* Kaydırma ipucu — yalnızca kahraman tam ekranken (lg); metinle birlikte söner. */}
+        <motion.div style={{ opacity: heroTextOpacity }} className="hidden lg:block">
         <motion.button
           type="button"
           onClick={() => scrollTo("manifesto")}
@@ -820,6 +837,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           <span className="text-[12px]">Kaydır</span>
           <span className="scroll-cue" aria-hidden="true" />
         </motion.button>
+        </motion.div>
       </section>
 
       {/* ══════════════════════ RAKAMLARLA MİMİO ══════════════════════
@@ -893,7 +911,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           ekranda pay 40px'e iner (`!` şart: `.section` katmansız yazılmış,
           katmanlı yardımcıyı bastırıyor). 640px'ten itibaren ritim aynı. */}
       <section id="features" className="section max-sm:py-10! relative">
-        <div className="shell shell-wide">
+        <SectionStage className="shell shell-wide">
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -981,7 +999,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               );
             })}
           </motion.div>
-        </div>
+        </SectionStage>
       </section>
 
       {/* ══════════════════════ ÜRÜN ÖNİZLEMESİ ══════════════════════
@@ -997,7 +1015,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           için okunuyor. Kahramanın dar sütununda küçülüp kenar bar ve yarım
           kalmış kartlardan ibaret bir gürültüye dönüşüyordu. */}
       <section className="section max-sm:py-10! relative overflow-hidden">
-        <div className="shell shell-wide">
+        <SectionStage className="shell shell-wide">
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -1043,7 +1061,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
             </figcaption>
           </figure>
           </ScrollPerspective>
-        </div>
+        </SectionStage>
       </section>
 
       {/* ══════════════════════ STICKY WALKTHROUGH ══════════════════════ */}
@@ -1058,7 +1076,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           genişlikte okunuyor. Dar bir kolonda danışan adları kırpılıyor ve
           panelin tek işi ("kim, ne zaman, hangi oyun") kayboluyor. */}
       <section className="section max-sm:py-10! relative overflow-hidden">
-        <div className="shell shell-wide">
+        <SectionStage className="shell shell-wide">
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -1082,7 +1100,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           <Rise y={60}>
             <WeekRhythmPanel />
           </Rise>
-        </div>
+        </SectionStage>
       </section>
 
       {/* ══════════════════════ HOW IT WORKS ══════════════════════
@@ -1090,7 +1108,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           danışan eklenemez, danışan olmadan seans oynanamaz. Bu yüzden
           adımlar yatay bir akış olarak, aralarında ok ile gösteriliyor. */}
       <section id="how-it-works" className="section-tight relative">
-        <div className="shell" style={{ maxWidth: "68rem" }}>
+        <SectionStage className="shell" style={{ maxWidth: "68rem" }}>
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -1155,7 +1173,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               );
             })}
           </motion.ol>
-        </div>
+        </SectionStage>
       </section>
 
       {/* ══════════════════════ GAMES — HORIZONTAL CAROUSEL ══════════════════════ */}
@@ -1174,7 +1192,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
         sekmeye devrediliyor, seçilen rol tam genişlikte anlatılıyor.
       */}
       <section ref={personaRef} id="testimonials" className="section max-sm:py-10! relative overflow-hidden">
-        <div className="shell" style={{ maxWidth: "68rem" }}>
+        <SectionStage className="shell" style={{ maxWidth: "68rem" }}>
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -1278,7 +1296,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               </motion.div>
             </AnimatePresence>
           </div>
-        </div>
+        </SectionStage>
       </section>
       {/* ══════════════════════ FAQ ══════════════════════ */}
       <FAQSection />
@@ -1366,9 +1384,25 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
             <p className="text-xs text-(--color-text-muted)">
               © {new Date().getFullYear()} Mimio. Tüm hakları saklıdır.
             </p>
-            <p className="text-xs text-(--color-text-muted)">
-              Çocuklar için tasarlandı, terapistler için geliştirildi.
-            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-3">
+              <p className="text-xs text-(--color-text-muted) m-0">
+                Çocuklar için tasarlandı, terapistler için geliştirildi.
+              </p>
+              {/* Geliştiricinin GitHub profili — alt bilginin en sağ alt köşesi. */}
+              <a
+                href="https://github.com/ahmetakyapi"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="ahmetakyapi GitHub profili"
+                title="github.com/ahmetakyapi"
+                className="group inline-flex items-center gap-2 shrink-0 rounded-full border border-(--color-line) px-3 py-1.5 text-xs font-medium text-(--color-text-soft) hover:text-(--color-text-strong) hover:border-(--color-line-strong) transition-colors"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" className="transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+                </svg>
+                <span>ahmetakyapi</span>
+              </a>
+            </div>
           </div>
         </div>
       </footer>

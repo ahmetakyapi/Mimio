@@ -211,8 +211,8 @@ const SKILL_AREAS = [
  * Önceki şerit küçük çipler halinde sabit hızda akıyordu; sayfanın geri
  * kalanıyla hiçbir bağı yoktu ve bir "logo bandı" gibi okunuyordu. Şimdi
  * iki satır, ekran genişliğinde dev yazı: biri dolu, biri kontur; ters
- * yönlerde akarlar. Sayfa kaydırıldıkça hızlanır, yönünü kaydırmaya göre
- * çevirir ve hızla birlikte hafifçe eğilir (bkz. `VelocityMarquee`).
+ * yönlerde, okunacak yavaşlıkta akarlar. Sayfa kaydırıldıkça ölçülü
+ * biçimde hızlanır ve yönünü kaydırmaya göre çevirir (bkz. `VelocityMarquee`).
  *
  * Bilgi aynı: sekiz beceri alanı. Ekran okuyucu için liste ayrıca düz
  * metin olarak verilir; kayan kopyalar `aria-hidden`.
@@ -225,9 +225,9 @@ export function TrustMarquee() {
       <p className="sr-only">
         Oyunlar ve aktiviteler şu beceri alanlarını çalışır: {SKILL_AREAS.map((s) => s.name).join(", ")}.
       </p>
-      <div aria-hidden="true" className="flex flex-col gap-2 sm:gap-4">
+      <div aria-hidden="true" className="flex flex-col gap-0 sm:gap-1">
         {rows.map((row, r) => (
-          <VelocityMarquee key={r} baseVelocity={r === 0 ? -1.6 : 1.6}>
+          <VelocityMarquee key={r} baseVelocity={r === 0 ? -0.5 : 0.5}>
             {row.map((t) => {
               const Icon = t.icon;
               return (
