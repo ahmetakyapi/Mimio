@@ -7,7 +7,7 @@ kolaylaştırmadığına bakılır.
 
 | Ekran | Kim | Tek İş | Kalıp | Birincil Eylem | Sıradaki Adım | Durumlar |
 |---|---|---|---|---|---|---|
-| Tanıtım | İlk kez gelen terapist | Ürünün ne yaptığını oynayarak anlamak | Dev başlık, altında oynanan 3B tahta ve kendini yazan not; ardından tek konulu bölümler | Ücretsiz Başlayın | Kayıt | Hareket azaltmada oyun durağan başlar |
+| Tanıtım | İlk kez gelen terapist | Ürünün ne yaptığını oynayarak anlamak | Dev başlık, altında imlece ve dokunuşa tepki veren blok zemini, ortasında oynanan tahta, yanında kendini yazan not; ardından tek konulu bölümler | Ücretsiz Başlayın | Kayıt | Hareket azaltmada zemin durur, oyun yine oynanır |
 | Giriş ve Kayıt | Terapist | Hesaba girmek | Solda form, sağda oyun çizimi | Giriş Yap / Hesabı Oluştur | Bugün | Hata alanın altında, şifre yardımı |
 | Bugün | Günün başındaki terapist | Sıradaki seansı başlatmak | Tek öne çıkan seans, altında günün akışı ve istisnalar | Seansı Başlat | Canlı seans | Danışan yok, bugün seans yok |
 | Danışanlar | Terapist | Kişiyi bulmak | Tablo; telefonda satır listesi | Yeni Danışan | Danışan dosyası | Boş liste, eşleşme yok |

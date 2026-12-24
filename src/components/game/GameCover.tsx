@@ -14,16 +14,16 @@ import { Fragment, type ReactNode } from "react";
 import type { PlatformGameKey } from "@/lib/platform-data";
 import { GLYPHS, type GlyphName } from "./glyphs";
 
-export const U = 58;
-export const CX = Math.cos(Math.PI / 6);
-export const CY = 0.5;
+const U = 58;
+const CX = Math.cos(Math.PI / 6);
+const CY = 0.5;
 
-export const px = (x: number, y: number) => (x - y) * CX * U;
-export const py = (x: number, y: number, z: number) => (x + y) * CY * U - z * U;
-export const pt = (x: number, y: number, z: number) => `${px(x, y).toFixed(1)},${py(x, y, z).toFixed(1)}`;
+const px = (x: number, y: number) => (x - y) * CX * U;
+const py = (x: number, y: number, z: number) => (x + y) * CY * U - z * U;
+const pt = (x: number, y: number, z: number) => `${px(x, y).toFixed(1)},${py(x, y, z).toFixed(1)}`;
 
 /** #rrggbb rengini siyaha (k<0) ya da beyaza (k>0) yaklaştırır. */
-export function shade(hex: string, k: number): string {
+function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
   const target = k < 0 ? [6, 18, 48] : [255, 255, 255];
   const t = Math.abs(k);

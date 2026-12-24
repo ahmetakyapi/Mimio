@@ -51,35 +51,19 @@
 
 /* Sahne her temada aynıdır: oyun kapağının kendi rengi. */
 .hero-stage { position: relative; }
-.hero-field { position: relative; height: clamp(27rem, calc(100vh - 25rem), 42rem); border-radius: 2.25rem; overflow: hidden; background: linear-gradient(170deg, #ffcb66, #ffa03f); }
+.hero-field { position: relative; height: clamp(27rem, calc(100vh - 25rem), 42rem); border-radius: 2.25rem; overflow: hidden; background: #ffb452; }
 .hero-cue { position: absolute; z-index: 1; top: 2.25rem; left: 2.5rem; display: grid; gap: 0.3rem; color: #4a2200; pointer-events: none; }
 .hero-cue strong { font-family: var(--font-display); font-size: clamp(1.625rem, 2.6vw, 2.375rem); line-height: 1.1; letter-spacing: -0.04em; color: #331600; animation: hero-in 0.4s var(--ease-out) both; }
 .hero-cue > span { font-size: 1.0625rem; }
 .hero-steps { display: flex; gap: 0.4rem; margin-top: 0.75rem; }
 .hero-steps i { width: 0.85rem; height: 0.85rem; border-radius: 0.28rem; background: rgba(74, 34, 0, 0.2); transition: background-color 0.16s ease, transform 0.3s var(--ease-out); }
 .hero-steps i[data-on] { background: #2b62f5; transform: scale(1.12); }
-.hero-board { position: absolute; inset: 0; width: 100%; height: 100%; padding: 1.75rem 25rem 2.25rem 4rem; overflow: visible; }
-
-.iso-shade { fill: #8a3b00; stroke: #8a3b00; opacity: 0.16; }
-.iso-tray { fill: #f08a2c; stroke: #f08a2c; }
-.iso-tray-side { fill: #cf6a14; stroke: #cf6a14; }
-.iso-hole { fill: #d97418; stroke: #d97418; }
-.iso-tile { cursor: pointer; outline: none; color: #8fa5cf; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.34s cubic-bezier(0.34, 1.5, 0.64, 1), color 0.16s ease; }
-.iso-tile polygon { transition: fill 0.16s ease, stroke 0.16s ease; }
-.iso-top { fill: #f3f7ff; stroke: #f3f7ff; }
-.iso-left { fill: #c6d1e8; stroke: #c6d1e8; }
-.iso-right { fill: #98a8c9; stroke: #98a8c9; }
-.iso-edge { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
-.iso-tile[data-lit] { transform: translateY(-20px); color: #fff; }
-.iso-tile[data-lit] .iso-top { fill: #2b62f5; stroke: #2b62f5; }
-.iso-tile[data-lit] .iso-left { fill: #2351cd; stroke: #2351cd; }
-.iso-tile[data-lit] .iso-right { fill: #1b3f9f; stroke: #1b3f9f; }
-.iso-tile[data-lit][data-tone="wrong"] .iso-top { fill: #e5385f; stroke: #e5385f; }
-.iso-tile[data-lit][data-tone="wrong"] .iso-left { fill: #bf2a4d; stroke: #bf2a4d; }
-.iso-tile[data-lit][data-tone="wrong"] .iso-right { fill: #97203c; stroke: #97203c; }
-.hero-board[data-locked] .iso-tile { cursor: default; }
-.iso-tile:focus-visible .iso-edge { stroke: #143a9e; stroke-width: 5; opacity: 1; }
-@media (hover: hover) { .hero-board:not([data-locked]) .iso-tile:hover:not([data-lit]) { transform: translateY(-5px); } }
+.hero-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Oyun tahtasının oturacağı alan; blok boyu buradan ölçülür. */
+.hero-slot { position: absolute; inset: 3.5rem 24rem 3rem 5rem; pointer-events: none; }
+.hero-field button { position: absolute; padding: 0; border: 0; background: none; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.hero-field button svg { width: 1px; height: 1px; opacity: 0; }
+.lp .hero-field[data-locked] button { cursor: default; }
 
 /* Seans notu: sahnenin kenarına konmuş kâğıt */
 .hero-paper { position: absolute; right: 2.5rem; bottom: 2.5rem; width: 20.5rem; padding: 1.5rem 1.6rem 1.6rem; border-radius: 1.5rem; background: var(--color-paper); box-shadow: 0 0 0 0.5px rgba(74, 34, 0, 0.2), 0 24px 48px -20px rgba(74, 34, 0, 0.45); }
@@ -193,14 +177,14 @@
 /* Kâğıt tahtanın üstüne binmez: yer yoksa sahnenin altına iner. */
 @media (max-width: 1099px) {
   .hero-field { height: 34rem; }
-  .hero-board { padding: 3rem 2rem 5rem; }
+  .hero-slot { inset: 5rem 3rem 6.5rem; }
   .hero-paper { position: relative; right: auto; bottom: auto; width: auto; margin: -3.5rem 2.5rem 0; }
   .lp .hero-paper p { min-height: 4.2rem; }
 }
 @media (max-width: 767px) {
   .hero-field { height: 25rem; border-radius: 1.75rem; }
   .hero-cue { top: 1.4rem; left: 1.4rem; }
-  .hero-board { padding: 6rem 0.5rem 3.5rem; }
+  .hero-slot { inset: 6.75rem 1rem 4.25rem; }
   .hero-paper { margin-inline: 0.75rem; }
   .lp-devices { padding: 0 0 2rem; }
   .lp-devices .lp-shot + .lp-shot { right: -0.25rem; width: 27%; }
@@ -221,7 +205,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-cue strong, .hero-paper b i, .hero-paper p span { animation: none; }
-  .iso-tile { transition: none; }
   .lp-story-stage span, .lp-faq details::details-content { transition: none; }
 }
 html[data-theme="high-contrast"] .lp-cta { background: #000; border-block: 2px solid var(--color-primary); }
