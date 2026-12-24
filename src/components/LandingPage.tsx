@@ -37,6 +37,9 @@ const NAV_LINKS = [
   { label: "Sorular", id: "faq" },
 ] as const;
 
+/* "i"nin noktası minik bir oyun bloğu. */
+const HEADLINE = <span aria-hidden="true">Seansı Oyuna Çev<i className="lp-dot">ı</i>r<i className="lp-dot">ı</i>n</span>;
+
 const GAME_LINES: Record<string, string> = {
   memory: "Blokların yanma sırasını akılda tutma. Sıra her doğru turda bir blok uzar.",
   pairs: "Kapalı kartların yerini hatırlayıp eş simgeleri bulma.",
@@ -213,9 +216,9 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
         {/* ── Kahraman: sayfanın kendisi oyun ── */}
         <section className="lp-hero">
           <div className="lp-shell">
-            <h1><MaskLines play={introDone} delay={0.05} lines={["Seansı Oyuna Çevirin"]} /></h1>
+            <h1 aria-label="Seansı Oyuna Çevirin"><MaskLines play={introDone} delay={0.05} lines={[HEADLINE]} /></h1>
             <Rise play={introDone} delay={0.2} className="lp-hero-lead">
-              <p>Ergoterapistler için yedi terapi oyunu, danışan dosyası ve haftalık plan. Danışan oynar, ölçümleri ve not taslağını Mimio tutar.</p>
+              <p>Ergoterapistler için yedi terapi oyunu. Danışan oynar, Mimio ölçer ve seans notunuzun taslağını yazar.</p>
               <div className="lp-actions">
                 <button type="button" onClick={onRegister} className="btn-signature lp-btn">Ücretsiz Başlayın</button>
                 <button type="button" onClick={() => scrollTo("games")} className="lp-btn lp-btn-quiet">Oyunları Görün</button>

@@ -19,7 +19,8 @@ export interface FieldHandle {
 }
 
 interface Props {
-  readonly tiles: readonly GlyphName[];
+  readonly tiles: readonly { readonly name: GlyphName; readonly ink: string }[];
+  readonly dark: boolean;
   readonly lit: number | null;
   readonly wrong: boolean;
   readonly locked: boolean;
@@ -40,15 +41,16 @@ const REST = 0.42;
 const SPEED = 7.5;
 const LENGTH = 0.55;
 
-const AMBER: RGB = [255, 200, 98];
-const AMBER_LOW: RGB = [255, 164, 68];
-const CREST: RGB = [255, 244, 219];
-const PORCELAIN: RGB = [243, 247, 255];
-const BLUE: RGB = [43, 98, 245];
+/* Zemin temayla birlikte susar; renk simgelerden ve kutlamadan gelir. */
+const FLOOR: Record<"light" | "dark", { hi: RGB; lo: RGB; crest: RGB; side: RGB; edge: string }> = {
+  light: { hi: [221, 231, 255], lo: [196, 212, 254], crest: [84, 134, 255], side: [38, 70, 168], edge: "rgba(255,255,255,.6)" },
+  dark: { hi: [30, 41, 72], lo: [22, 30, 55], crest: [72, 118, 255], side: [4, 8, 22], edge: "rgba(255,255,255,.07)" },
+};
+const PORCELAIN: RGB = [249, 251, 255];
 const RED: RGB = [229, 56, 95];
-const NIGHT: RGB = [6, 18, 48];
-const RUST: RGB = [150, 58, 0];
+const NIGHT: RGB = [16, 38, 104];
 
+const rgb = (hex: string): RGB => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const css = (c: RGB) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 
@@ -85,6 +87,7 @@ export const BlockField = forwardRef<FieldHandle, Props>(function BlockField(pro
       return { path, line: line ? Number(line) : 0, rule: (el.getAttribute("fill-rule") ?? "nonzero") as CanvasFillRule };
     }));
 
+    const inks = live.current.tiles.map((x) => rgb(x.ink));
     let W = 0, H = 0, U = 100, ox = 0, oy = 0;
     let cells: Cell[] = [];
     let raf = 0;
@@ -147,7 +150,8 @@ export const BlockField = forwardRef<FieldHandle, Props>(function BlockField(pro
       cursor.on += (cursor.want - cursor.on) * Math.min(1, dt * 7);
       ripples.current = ripples.current.filter((r) => t - r.at < 3);
 
-      ctx.fillStyle = css(mix(AMBER_LOW, RUST, 0.16));
+      const F = FLOOR[p.dark ? "dark" : "light"];
+      ctx.fillStyle = css(mix(F.lo, F.side, 0.22));
       ctx.fillRect(0, 0, W, H);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
 
@@ -184,28 +188,28 @@ export const BlockField = forwardRef<FieldHandle, Props>(function BlockField(pro
         const z = c.h;
         const Y = sy(mx, my, 0);
         let top: RGB;
-        if (isTile) top = lit ? (p.wrong ? RED : BLUE) : PORCELAIN;
+        if (isTile) top = lit ? (p.wrong ? RED : inks[c.tile]) : PORCELAIN;
         else {
-          top = mix(AMBER, AMBER_LOW, Math.max(0, Math.min(1, Y / H)));
-          top = mix(top, CREST, Math.max(0, Math.min(0.85, z * 1.05)));
-          /* Kutlama: zemin bir an oyun bloğunun porselenine döner. */
-          if (good) top = mix(top, PORCELAIN, Math.min(1, good * 1.6));
+          top = mix(F.hi, F.lo, Math.max(0, Math.min(1, Y / H)));
+          top = mix(top, F.crest, Math.max(0, Math.min(0.9, z * 1.5)));
+          /* Kutlama: her blok bir an oyunun renklerinden birini alır. */
+          if (good) top = mix(top, inks[(((c.x * 5 + c.y * 3) % 6) + 6) % 6], Math.min(1, good * 1.8));
           if (bad) top = mix(top, RED, bad * 0.55);
         }
-        const sh = isTile ? NIGHT : RUST;
+        const sh = isTile ? NIGHT : F.side;
         const x1 = c.x, y1 = c.y, x2 = c.x + SIZE, y2 = c.y + SIZE;
         const low = z - 1.1;
         ctx.lineWidth = U * 0.11;
         const ax = sx(x1, y2), ay = sy(x1, y2, z), bx = sx(x2, y2), by = sy(x2, y2, z), dx = sx(x2, y1), dy = sy(x2, y1, z), ex = sx(x1, y1), ey = sy(x1, y1, z);
         const drop = (z - low) * U;
-        poly([ax, ay, bx, by, bx, by + drop, ax, ay + drop], css(mix(top, sh, isTile ? 0.2 : 0.24)));
-        poly([dx, dy, bx, by, bx, by + drop, dx, dy + drop], css(mix(top, sh, isTile ? 0.38 : 0.42)));
+        poly([ax, ay, bx, by, bx, by + drop, ax, ay + drop], css(mix(top, sh, isTile ? 0.16 : 0.2)));
+        poly([dx, dy, bx, by, bx, by + drop, dx, dy + drop], css(mix(top, sh, isTile ? 0.32 : 0.36)));
         poly([ex, ey, dx, dy, bx, by, ax, ay], css(top));
 
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.lineTo(dx, dy);
         const ring = isTile && cursor.focus === c.tile;
         ctx.lineWidth = ring ? U * 0.075 : U * 0.03;
-        ctx.strokeStyle = ring ? "#143a9e" : isTile ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.16)";
+        ctx.strokeStyle = ring ? "#143a9e" : isTile ? "rgba(255,255,255,.75)" : F.edge;
         if (ring) { ctx.lineTo(bx, by); ctx.closePath(); }
         ctx.stroke();
 
@@ -213,7 +217,7 @@ export const BlockField = forwardRef<FieldHandle, Props>(function BlockField(pro
           const k = (SIZE * U * 0.7) / 48;
           ctx.save();
           ctx.transform(CX * k, CY * k, -CX * k, CY * k, sx(mx, my), sy(mx, my, z) - 48 * CY * k);
-          ctx.fillStyle = ctx.strokeStyle = lit ? "#fff" : "#7f97c6";
+          ctx.fillStyle = ctx.strokeStyle = lit ? "#fff" : live.current.tiles[c.tile].ink;
           for (const g of glyphs[c.tile]) {
             if (g.line) { ctx.lineWidth = g.line; ctx.stroke(g.path); } else ctx.fill(g.path, g.rule);
           }
@@ -271,7 +275,7 @@ export const BlockField = forwardRef<FieldHandle, Props>(function BlockField(pro
     };
   }, []);
 
-  useEffect(() => { wake.current(); }, [props.active, props.still]);
+  useEffect(() => { wake.current(); }, [props.active, props.still, props.dark]);
   useEffect(() => { if (props.still) wake.current(); }, [props.still, props.lit, props.wrong]);
 
   return (
@@ -279,7 +283,7 @@ export const BlockField = forwardRef<FieldHandle, Props>(function BlockField(pro
       <canvas ref={canvas} aria-hidden="true" />
       <div ref={slot} className="hero-slot" aria-hidden="true" />
       <div role="group" aria-label="Sıra Hafızası tahtası">
-        {props.tiles.map((name, i) => (
+        {props.tiles.map(({ name }, i) => (
           <button
             key={name} type="button" ref={(el) => { buttons.current[i] = el; }}
             aria-label={name} aria-disabled={props.locked || undefined}
