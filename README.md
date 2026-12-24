@@ -101,6 +101,9 @@ mimio/
 │   │   ├── layout.tsx              Root layout — font, metadata, ThemeProvider
 │   │   ├── page.tsx                Entry point — ClientRoot
 │   │   ├── globals.css             Tailwind v4 @theme{} + dark/light token'lar
+│   │   ├── ui.css                  Uygulama arayüzü (kabuk, satır, düğme, pencere)
+│   │   ├── game.css                Oyun sahnesi, bloklar, sonuç
+│   │   ├── landing.css             Tanıtım sayfası
 │   │   ├── icon.tsx                Favicon — Next.js ImageResponse (M logosu, 32px)
 │   │   ├── apple-icon.tsx          Apple touch icon — 180px
 │   │   ├── sitemap.ts              Otomatik sitemap.xml
@@ -113,7 +116,7 @@ mimio/
 │   │           └── sessions/       GET/POST — seans kayıt ve sorgulama
 │   ├── components/
 │   │   ├── ClientRoot.tsx          Landing ↔ App geçiş mantığı
-│   │   ├── LandingPage.tsx         Tanıtım sayfası — Hero, Özellikler, Oyunlar, CTA
+│   │   ├── LandingPage.tsx         Tanıtım sayfası: oynanan kahraman, oyunlar, bir seans, sorular
 │   │   ├── MimioApp.tsx            Ana uygulama — dashboard, oyunlar, plan, notlar
 │   │   └── ThemeProvider.tsx       data-theme context, localStorage persist
 │   └── lib/
@@ -308,20 +311,9 @@ document.documentElement.setAttribute('data-theme', 'light' | 'dark')
 localStorage.setItem('mimio-theme', 'light' | 'dark')
 ```
 
-Tüm renkler `globals.css` içindeki `@theme {}` bloğunda CSS değişkeni olarak tanımlıdır:
+Tüm renkler `globals.css` içindeki `@theme {}` bloğunda CSS değişkeni olarak tanımlıdır.
 
-```css
-/* Dark (varsayılan) */
---color-page-bg: #04070d;
---color-primary:  #6366f1;
---color-surface:  rgba(255, 255, 255, 0.035);
-
-/* Light override */
-html[data-theme='light'] {
-  --color-page-bg: #eef2ff;
-  --color-surface:  rgba(255, 255, 255, 0.65);
-}
-```
+Arayüzün dili, tokenlar ve bileşen kuralları: [`THEME.md`](THEME.md). Ekranların amacı ve düzeni: [`docs/SCREENS.md`](docs/SCREENS.md).
 
 **Kurallı:** Bileşenlerde hardcoded renk kullanılmaz — her zaman `var(--color-*)` veya Tailwind'in `text-(--color-*)` syntax'ı kullanılır.
 

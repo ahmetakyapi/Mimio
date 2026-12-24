@@ -7,7 +7,6 @@ import type { PlatformGameKey } from "@/lib/platform-data";
 
 export type GameKey = PlatformGameKey;
 export type GameCategoryKey = "memorySkills" | "motorSkills" | "visualSkills" | "cognitiveSkills";
-export type PatternKey = "rings" | "grid" | "wave";
 export type CommandKey = "up" | "right" | "down" | "left";
 export type MemoryPhase = "idle" | "showing" | "ready" | "success" | "finished";
 export type PairsPhase = "idle" | "playing" | "finished";
@@ -58,11 +57,10 @@ export interface Scoreboard {
 }
 
 export interface SymbolVariant {
-  label: string;
-  icon: string;
+  /** Simgenin adı; `GLYPHS` içindeki çizimle aynı anahtar. */
+  label: "Bulut" | "Damla" | "Şimşek" | "Halka" | "Yıldız" | "Dalga" | "Ay" | "Kare";
+  /** Blok gövdesinin rengi. */
   accent: string;
-  background: string;
-  pattern: PatternKey;
 }
 
 export interface MemoryState {
@@ -113,7 +111,6 @@ export interface RouteState {
 export interface DifferenceTile extends SymbolVariant {
   id: string;
   odd: boolean;
-  rotation: number;
 }
 
 export interface DifferenceState {
@@ -129,7 +126,6 @@ export interface DifferenceState {
 export interface ScanTile extends SymbolVariant {
   id: string;
   target: boolean;
-  rotation: number;
 }
 
 export interface ScanState {
@@ -204,7 +200,6 @@ export interface TherapyProtocolWeek {
 export interface TherapyProtocol {
   id: string;
   name: string;
-  emoji: string;
   domain: string;
   color: string;
   duration: number;
@@ -240,6 +235,5 @@ export interface SessionSetPreset {
   id: string;
   label: string;
   games: GameKey[];
-  emoji: string;
   description: string;
 }

@@ -32,9 +32,12 @@ const OUT_DIR = path.join(process.cwd(), "public", "app");
 const OUTPUT_WIDTH = 2200;
 const WEBP_QUALITY = 80;
 
-/* Şu an yalnızca panel kullanılıyor. Başka bir ekran gerekirse buraya bir
-   satır eklemek yeterli: `nav` kenar çubuğundaki düğmenin adı. */
-const SHOTS = [{ key: "dashboard", nav: null, label: "Bugün" }];
+/* Tanıtım sayfasının kullandığı beş ekran. `nav` kenar çubuğundaki satırın adı. */
+const SHOTS = [
+  { key: "today", nav: null, height: 900, width: 1440 },
+  { key: "games", nav: "Oyunlar", height: 820, width: 1280 },
+  { key: "summary", nav: "İlerleme Raporu", height: 820, width: 1280 },
+];
 
 async function login(context, theme) {
   const page = await context.newPage();
@@ -47,9 +50,35 @@ async function login(context, theme) {
   await page.getByRole("button", { name: "Demo Hesapla Keşfet" }).click();
   await page.getByRole("button", { name: "Haftalık Plan" }).first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(2500);
+  await page.mouse.move(2, 2);
   // Geliştirme katmanları görüntüye girmesin.
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   return page;
+}
+
+async function save(page, name) {
+  const file = path.join(OUT_DIR, `${name}.webp`);
+  await sharp(await page.screenshot())
+    .resize({ width: OUTPUT_WIDTH, withoutEnlargement: true })
+    .webp({ quality: WEBP_QUALITY })
+    .toFile(file);
+  console.log(`✓ ${name}`.padEnd(26) + `${(fs.statSync(file).size / 1024).toFixed(0)} kB`);
+}
+
+/** Hedef Tarama'yı sonuna kadar oynar: ortası `play`, sonucu `outcome`. */
+async function playScan(page, theme) {
+  await page.locator(".side-row", { hasText: "Oyunlar" }).click();
+  await page.locator(".game-tile", { hasText: "Hedef Tarama" }).click();
+  await page.getByRole("button", { name: "Oyunu Başlat" }).click();
+  for (let round = 0; round < 40 && !(await page.locator(".result").count()); round += 1) {
+    await page.waitForTimeout(650);
+    if (round === 5) await save(page, `play-${theme}`);
+    const target = await page.locator(".target strong").textContent({ timeout: 1500 }).catch(() => null);
+    if (!target) break;
+    await page.locator(`.bgrid .blk[aria-label$=", ${target}"]`).first().click({ timeout: 1500 }).catch(() => {});
+  }
+  await page.waitForTimeout(2500);
+  await save(page, `outcome-${theme}`);
 }
 
 async function main() {
@@ -58,25 +87,19 @@ async function main() {
 
   try {
     for (const theme of ["light", "dark"]) {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 900 },
-        deviceScaleFactor: 2,
-      });
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
       const page = await login(context, theme);
+      /* Çekim için oynanan oyun demo kayıtlarına yazılmasın. */
+      await context.route("**/api/platform/sessions**", (route) =>
+        route.request().method() === "POST" ? route.abort() : route.continue());
 
       for (const shot of SHOTS) {
-        if (shot.nav) {
-          await page.getByRole("button", { name: shot.nav }).first().click();
-          await page.waitForTimeout(2800);
-        }
-        const png = await page.screenshot();
-        const file = path.join(OUT_DIR, `${shot.key}-${theme}.webp`);
-        await sharp(png)
-          .resize({ width: OUTPUT_WIDTH, withoutEnlargement: true })
-          .webp({ quality: WEBP_QUALITY })
-          .toFile(file);
-        console.log(`✓ ${shot.key}-${theme}`.padEnd(26) + `${(fs.statSync(file).size / 1024).toFixed(0)} kB`);
+        await page.setViewportSize({ width: shot.width, height: shot.height });
+        if (shot.nav) await page.locator(".side-row", { hasText: shot.nav }).click();
+        await page.waitForTimeout(2000);
+        await save(page, `${shot.key}-${theme}`);
       }
+      await playScan(page, theme);
       await context.close();
     }
   } finally {

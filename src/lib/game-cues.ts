@@ -19,12 +19,12 @@ export interface GameCue {
 export function feedbackCue(correct: boolean, combo: number): GameCue {
   if (correct) {
     return {
-      title: combo >= 3 ? `Doğru — ${combo} arka arkaya` : "Doğru",
-      note: combo >= 5 ? "Seri devam ediyor, temponu koru." : undefined,
+      title: combo >= 3 ? `${combo} kez üst üste` : "Doğru",
+      note: undefined,
       state: "correct",
     };
   }
-  return { title: "Bu değildi", note: "Sorun değil, bir sonraki turda tekrar dene.", state: "wrong" };
+  return { title: "Bu değildi", note: "Sorun değil, sıradakine bak.", state: "wrong" };
 }
 
 // ── Sıra Hafızası ──
@@ -35,19 +35,19 @@ export function memoryCue(
   if (phase === "showing") {
     return {
       title: "Sırayı izle",
-      note: `${sequenceLength} kare tek tek yanacak. Yanma sırasını aklında tut.`,
+      note: `${sequenceLength} blok tek tek yanacak. Sırayı aklında tut.`,
       state: "watch",
     };
   }
   if (phase === "ready") {
     return {
       title: "Şimdi aynı sırayla dokun",
-      note: "Kareleri yandıkları sırayla seç. Yanlış seçimde tur biter.",
+      note: "Blokları yandıkları sırayla seç.",
       state: "act",
     };
   }
   if (phase === "success") {
-    return { title: "Tur tamam", note: "Sıra bir kare daha uzuyor.", state: "correct" };
+    return { title: "Tur tamam", note: "Sıra bir blok daha uzuyor.", state: "correct" };
   }
   if (phase === "finished") {
     return { title: "Oyun bitti", note: "Sonucu kaydet veya yeniden başla.", state: "done" };
@@ -90,7 +90,7 @@ export function pairsCue(
 export function pulseCue(phase: "idle" | "playing" | "finished", hasTarget: boolean): GameCue {
   if (phase === "playing") {
     return hasTarget
-      ? { title: "Yanan kareye dokun", note: "Hızlı ol ama doğru kareyi seç.", state: "act" }
+      ? { title: "Yanan düğmeye dokun", note: "Acele etme, önce doğru düğmeyi bul.", state: "act" }
       : { title: "Bir sonraki hedefi bekle", state: "watch" };
   }
   if (phase === "finished") {
@@ -106,7 +106,7 @@ export function pulseCue(phase: "idle" | "playing" | "finished", hasTarget: bool
 // ── Komut Rotası ──
 export function routeCue(phase: "idle" | "playing" | "finished", commandLabel: string | null): GameCue {
   if (phase === "playing" && commandLabel) {
-    return { title: `${commandLabel} okuna bas`, note: "Ortadaki komutu oku, doğru yönü seç.", state: "act" };
+    return { title: `${commandLabel} okuna bas`, note: "Ortadaki ok hangi yönü gösteriyorsa ona bas.", state: "act" };
   }
   if (phase === "finished") {
     return { title: "Tur bitti", note: "Sonucu kaydet veya yeniden başla.", state: "done" };
@@ -121,7 +121,7 @@ export function routeCue(phase: "idle" | "playing" | "finished", commandLabel: s
 // ── Fark Avcısı ──
 export function differenceCue(phase: "idle" | "playing" | "finished"): GameCue {
   if (phase === "playing") {
-    return { title: "Farklı olan kartı seç", note: "Kartlardan biri diğerlerine benzemiyor.", state: "act" };
+    return { title: "Farklı olan bloğu bul", note: "Bloklardan biri diğerlerine benzemiyor.", state: "act" };
   }
   if (phase === "finished") {
     return { title: "Tur bitti", note: "Sonucu kaydet veya yeniden başla.", state: "done" };
@@ -137,8 +137,8 @@ export function differenceCue(phase: "idle" | "playing" | "finished"): GameCue {
 export function scanCue(phase: "idle" | "playing" | "finished", targetLabel: string): GameCue {
   if (phase === "playing") {
     return {
-      title: targetLabel ? `"${targetLabel}" simgesini bul` : "Hedef simgeyi bul",
-      note: "Hedef yukarıda gösteriliyor. Izgarada aynısını seç.",
+      title: targetLabel ? `${targetLabel} nerede?` : "Hedef simgeyi bul",
+      note: "Aynı simgeyi blokların arasında bul ve dokun.",
       state: "act",
     };
   }
@@ -157,7 +157,7 @@ export function logicCue(phase: "idle" | "playing" | "finished", ruleHint: strin
   if (phase === "playing") {
     return {
       title: "Eksik kareye ne gelmeli?",
-      note: ruleHint ? `İpucu: ${ruleHint}.` : "Satır ve sütunlardaki kuralı çöz.",
+      note: ruleHint ? `${ruleHint}.` : "Satır ve sütunlardaki kuralı çöz.",
       state: "act",
     };
   }
@@ -172,4 +172,4 @@ export function logicCue(phase: "idle" | "playing" | "finished", ruleHint: strin
 }
 
 /** Alt çubukta gösterilen klavye ipucu — her oyunda aynı. */
-export const ARENA_KEYBOARD_HINT = "Yön tuşları: seç · Enter / Boşluk: onayla";
+export const ARENA_KEYBOARD_HINT = "Klavyede yön tuşları ve Enter";

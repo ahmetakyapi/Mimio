@@ -4,15 +4,7 @@
  */
 
 import { GAME_LABELS } from "@/lib/platform-data";
-import type {
-  GameKey,
-  GameTab,
-  GameCategory,
-  GameCategoryKey,
-  Scoreboard,
-  SessionSetPreset,
-  SymbolVariant,
-} from "@/lib/game-types";
+import type { GameKey, GameTab, GameCategory, GameCategoryKey, Scoreboard, SessionSetPreset, SymbolVariant } from "@/lib/game-types";
 
 // ── Storage Keys ──
 export const STORAGE_KEY = "mimio-scoreboard-v2";
@@ -23,13 +15,8 @@ export const WEEKLY_PLANS_KEY = "mimio-weekly-plans-v1";
 
 // ── Game Config ──
 export const MEMORY_START_LENGTH = 3;
-export const PULSE_TOTAL_ROUNDS = 20;
-export const ROUTE_TOTAL_ROUNDS = 18;
-export const DIFFERENCE_TOTAL_ROUNDS = 12;
-export const SCAN_TOTAL_ROUNDS = 15;
-export const TOTAL_PAIR_MATCHES = 8;
 
-export const MEMORY_TILES = ["Bulut", "Damlacık", "Kırık Çizgi", "Halka", "Işık", "Dalga"];
+export const MEMORY_TILES = ["Bulut", "Damla", "Şimşek", "Halka", "Yıldız", "Dalga"];
 
 export const PULSE_LABELS = [
   "Sol Üst", "Üst", "Sağ Üst",
@@ -38,63 +25,52 @@ export const PULSE_LABELS = [
 ];
 
 export const ROUTE_COMMANDS = [
-  { key: "up" as const, label: "Yukarı", icon: "↑" },
-  { key: "right" as const, label: "Sağ", icon: "→" },
-  { key: "down" as const, label: "Aşağı", icon: "↓" },
+  { key: "up" as const, label: "Yukarı" },
+  { key: "right" as const, label: "Sağ" },
+  { key: "down" as const, label: "Aşağı" },
   { key: "left" as const, label: "Sol", icon: "←" },
 ];
 
 /**
- * Oyun sembolleri.
+ * Oyun simgeleri.
  *
- * Önceki set iki sorunla geliyordu. Birincisi renkler: sekiz sembolün
- * altısı birbirinden ayırt edilemeyen gri-mavi tonlarındaydı (#9a80ff,
- * #75899b, #7b91ab…) — oysa hafıza ve eşleme oyunlarının tek görevi
- * sembolleri birbirinden ayırt etmek. İkincisi zemin: `rgba(10,22,20,0.92)`
- * neredeyse siyah ve yeşile çalıyordu; lacivert tahtanın üzerinde kutular
- * kart değil delik gibi duruyor, üzerlerindeki yazı okunmuyordu.
+ * Hafıza, eşleme ve tarama oyunlarının tek görevi simgeleri birbirinden
+ * ayırt etmek; bu yüzden sekizinin de adı, biçimi ve rengi tek başına
+ * tanınır. Eski sette iki halka (Halka, Çember) ve iki dalga (Kırık Çizgi,
+ * Dalga) birbirine karışıyor, adlar çocuğa bir şey söylemiyordu.
  *
- * Yeni sette her sembolün kendi belirgin rengi var ve zemin o renkten
- * türetiliyor: kutu bir kart gibi kalkıyor, sembol öne çıkıyor.
+ * `accent` bloğun gövde rengidir; çizimler `components/game/glyphs.tsx`te,
+ * simge adıyla eşleşir.
  */
-function symbolSurface(accent: string): string {
-  return `linear-gradient(180deg, color-mix(in srgb, ${accent} 17%, transparent), color-mix(in srgb, ${accent} 6%, transparent))`;
-}
-
-const SYMBOL_SEED: ReadonlyArray<Omit<SymbolVariant, "background">> = [
-  { label: "Bulut", icon: "☁", accent: "#a8c2ff", pattern: "rings" },
-  { label: "Damlacık", icon: "◔", accent: "#7ee0b8", pattern: "grid" },
-  { label: "Kırık Çizgi", icon: "〰", accent: "#f5c26b", pattern: "wave" },
-  { label: "Halka", icon: "◎", accent: "#b3d6ee", pattern: "rings" },
-  { label: "Işık", icon: "✦", accent: "#f0dcbb", pattern: "grid" },
-  { label: "Dalga", icon: "≈", accent: "#f5c26b", pattern: "wave" },
-  { label: "Çember", icon: "○", accent: "#f7a8b8", pattern: "rings" },
-  { label: "Kare", icon: "□", accent: "#b9cade", pattern: "grid" },
+export const SYMBOL_LIBRARY: readonly SymbolVariant[] = [
+  { label: "Bulut",  accent: "#4c86ff" },
+  { label: "Damla",  accent: "#17c3e6" },
+  { label: "Şimşek", accent: "#ffb629" },
+  { label: "Halka",  accent: "#8b68ff" },
+  { label: "Yıldız", accent: "#ff6b8a" },
+  { label: "Dalga",  accent: "#14c08d" },
+  { label: "Ay",     accent: "#5b6cd9" },
+  { label: "Kare",   accent: "#ff8a3d" },
 ];
-
-export const SYMBOL_LIBRARY: SymbolVariant[] = SYMBOL_SEED.map((s) => ({
-  ...s,
-  background: symbolSurface(s.accent),
-}));
 
 // ── Session Set Presets ──
 export const SESSION_SET_PRESETS: readonly SessionSetPreset[] = [
-  { id: "daily", label: "Günlük Rutin", games: ["memory", "pulse", "scan"] as GameKey[], emoji: "📅", description: "3 oyun · Temel egzersiz" },
-  { id: "memory", label: "Hafıza Seti", games: ["memory", "pairs"] as GameKey[], emoji: "🧠", description: "2 oyun · Bellek güçlendirme" },
-  { id: "motor", label: "Motor Seti", games: ["pulse", "route"] as GameKey[], emoji: "✋", description: "2 oyun · El-göz koordinasyonu" },
-  { id: "visual", label: "Görsel Set", games: ["difference", "scan"] as GameKey[], emoji: "👁", description: "2 oyun · Dikkat ve tarama" },
-  { id: "full", label: "Tam Set", games: ["memory", "pairs", "pulse", "route", "difference", "scan", "logic"] as GameKey[], emoji: "⚡", description: "7 oyun · Kapsamlı seans" },
+  { id: "daily", label: "Günlük Rutin", games: ["memory", "pulse", "scan"] as GameKey[], description: "Üç oyunla dengeli bir ısınma" },
+  { id: "memory", label: "Hafıza Seti", games: ["memory", "pairs"] as GameKey[], description: "Sıra ve konum hatırlama" },
+  { id: "motor", label: "Motor Seti", games: ["pulse", "route"] as GameKey[], description: "El-göz koordinasyonu ve yön" },
+  { id: "visual", label: "Görsel Set", games: ["difference", "scan"] as GameKey[], description: "Ayrım yapma ve hedef arama" },
+  { id: "full", label: "Tam Set", games: ["memory", "pairs", "pulse", "route", "difference", "scan", "logic"] as GameKey[], description: "Dört alanın hepsi, uzun seans" },
 ];
 
 // ── Game Tabs ──
 export const GAME_TABS: readonly GameTab[] = [
-  { key: "memory", category: "memorySkills", title: "Sıra Hafızası", kicker: "Çalışma belleği", blurb: "Art arda yanan mavi alanları aynı sırayla tekrar et. Her doğru tur sekansı bir adım daha uzatır.", goals: ["Sekans hafızası", "Odak sürdürme", "Görsel izleme"], teaser: "Kısa süreli hatırlama için katmanlı sekans oyunu.", accent: "#9a80ff", preview: ["Deseni izle", "Aynı sırayı gir", "Seriyi büyüt"] },
-  { key: "pairs", category: "memorySkills", title: "Kart Eşle", kicker: "Görsel hatırlama", blurb: "On iki kart içindeki eş çiftleri en az hamleyle bul. Açılan kartların konumunu akılda tutman gerekir.", goals: ["Kısa süreli hatırlama", "Görsel yer bellek", "Planlı seçim"], teaser: "Kapalı kartlar arasında eş çift bulmaya odaklanan hafıza görevi.", accent: "#7b91ab", preview: ["Kart aç", "Konumu hatırla", "Çiftleri tamamla"] },
-  { key: "pulse", category: "motorSkills", title: "Mavi Nabız", kicker: "Hedefe dokunma", blurb: "Işıklanan hedefe hızlı ama kontrollü dokun. Doğruluk ve seri performansı birlikte puan üretir.", goals: ["El-göz koordinasyonu", "Hedefleme", "Tepki kalitesi"], teaser: "Ritim ve doğruluğu bir arada tutan dinamik hedef oyunu.", accent: "#9a80ff", preview: ["Hedef görünür", "Doğru kareye dokun", "Seriyi koru"] },
-  { key: "route", category: "motorSkills", title: "Komut Rotası", kicker: "Motor yanıt", blurb: "Ekranda verilen yön komutuna uygun oka bas. Hızlı karar verme ile kontrollü yön seçimi aynı oyunda birleşir.", goals: ["Motor planlama", "Yön komutu takibi", "Hızlı karar"], teaser: "Dört yönlü pad ile çalışan kontrollü komut oyunu.", accent: "#7b91ab", preview: ["Komutu gör", "Doğru yönü seç", "Seriyi uzat"] },
-  { key: "difference", category: "visualSkills", title: "Fark Avcısı", kicker: "Görsel ayrım", blurb: "Benzer kartlar içinden farklı olanı bul. Dikkatli tarama ve hızlı karşılaştırma gerekir.", goals: ["Görsel ayrım", "Figür-zemin farkı", "Tarama rutini"], teaser: "Benzer kartlar arasında tek farkı bulmaya odaklanan görev.", accent: "#9db4cc", preview: ["Kartları tara", "Farkı ayıkla", "Turu tamamla"] },
-  { key: "scan", category: "visualSkills", title: "Hedef Tarama", kicker: "Seçici dikkat", blurb: "Üstte gösterilen hedef simgeyi kalabalık ızgara içinde seç. Her tur yeni hedef gelir ve dikkat filtrelemesi gerekir.", goals: ["Seçici dikkat", "Tarama hızı", "Hedef bulma"], teaser: "Belirli simgeyi ızgara içinde aratan dikkat oyunu.", accent: "#b9cade", preview: ["Hedefi gör", "Izgarayı tara", "Doğru simgeyi seç"] },
-  { key: "logic", category: "cognitiveSkills", title: "Dizi Mantık", kicker: "Örüntü tamamlama", blurb: "3×3 matristeki şekil-renk örüntüsünü analiz et, eksik hücreyi 4 seçenek arasından bul. Her tur yeni bir kural, yeni bir zorluk.", goals: ["Tümevarımsal akıl yürütme", "Örüntü tanıma", "Çalışma belleği"], teaser: "Şekil ve renk kurallarını çözerek eksik hücreyi tamamlayan mantık oyunu.", accent: "#4d7dff", preview: ["Matrisi incele", "Kuralı çöz", "Doğru seçeneği seç"] },
+  { key: "memory", category: "memorySkills", title: "Sıra Hafızası", kicker: "Çalışma belleği", blurb: "Bloklar sırayla yanar, danışan aynı sırayı dokunarak tekrarlar. Her doğru turda sıra bir blok uzar.", goals: ["Sıralı hatırlama", "Odak sürdürme", "Görsel izleme"], teaser: "Kısa süreli hatırlama için katmanlı sekans oyunu.", accent: "#ffb629", preview: ["Blokların yanma sırasını izle", "Aynı sırayla dokun", "Her turda bir blok fazlasını hatırla"] },
+  { key: "pairs", category: "memorySkills", title: "Kart Eşle", kicker: "Görsel hatırlama", blurb: "Kapalı kartlar ikişer ikişer açılır, eş simgeler toplanır. Açılan kartın yerini akılda tutmak hamle sayısını düşürür.", goals: ["Kısa süreli hatırlama", "Konum belleği", "Planlı seçim"], teaser: "Kapalı kartlar arasında eş çift bulmaya odaklanan hafıza görevi.", accent: "#ffb629", preview: ["İki kart aç", "Simgelerin yerini aklında tut", "Bütün çiftleri topla"] },
+  { key: "pulse", category: "motorSkills", title: "Mavi Nabız", kicker: "Hedefe dokunma", blurb: "Dokuz düğmeden biri yanar, danışan ona dokunur. Art arda isabet puanı artırır, yanlış dokunuş seriyi sıfırlar.", goals: ["El-göz koordinasyonu", "Hedefleme", "Tepki kalitesi"], teaser: "Ritim ve doğruluğu bir arada tutan dinamik hedef oyunu.", accent: "#1fd3a2", preview: ["Yanan düğmeyi bul", "Sönmeden dokun", "Art arda isabetle seriyi büyüt"] },
+  { key: "route", category: "motorSkills", title: "Komut Rotası", kicker: "Motor yanıt", blurb: "Ortadaki blok bir yön gösterir, danışan o yöndeki oka basar. Komut her turda değişir.", goals: ["Motor planlama", "Yön komutu takibi", "Hızlı karar"], teaser: "Dört yönlü pad ile çalışan kontrollü komut oyunu.", accent: "#1fd3a2", preview: ["Ortadaki oka bak", "Aynı yöndeki düğmeye bas", "Rota tamamlanana kadar sürdür"] },
+  { key: "difference", category: "visualSkills", title: "Fark Avcısı", kicker: "Görsel ayrım", blurb: "Altı bloktan beşi aynıdır. Danışan farklı olanı bulup dokunur.", goals: ["Görsel ayrım", "Figür-zemin farkı", "Düzenli tarama"], teaser: "Benzer kartlar arasında tek farkı bulmaya odaklanan görev.", accent: "#a78bff", preview: ["Altı bloğa göz gezdir", "Diğerlerine benzemeyeni bul", "Ona dokun ve sonraki tura geç"] },
+  { key: "scan", category: "visualSkills", title: "Hedef Tarama", kicker: "Seçici dikkat", blurb: "Üstte bir hedef simge durur. Danışan aynısını kalabalığın içinde arar, her turda hedef değişir.", goals: ["Seçici dikkat", "Tarama hızı", "Hedef bulma"], teaser: "Belirli simgeyi ızgara içinde aratan dikkat oyunu.", accent: "#a78bff", preview: ["Üstteki hedef simgeye bak", "Aynısını blokların arasında ara", "Bulunca dokun"] },
+  { key: "logic", category: "cognitiveSkills", title: "Dizi Mantık", kicker: "Örüntü tamamlama", blurb: "Üçe üçlük tabloda şekiller ve renkler bir kurala uyar. Danışan boş kareyi dört seçenekten tamamlar.", goals: ["Tümevarımsal akıl yürütme", "Örüntü tanıma", "Çalışma belleği"], teaser: "Şekil ve renk kurallarını çözerek eksik hücreyi tamamlayan mantık oyunu.", accent: "#6f9bff", preview: ["Satırlara ve sütunlara bak", "Tekrar eden kuralı bul", "Boş kareyi dört seçenekten tamamla"] },
 ];
 
 // ── Game Categories ──
@@ -195,4 +171,4 @@ export function normalizeScore(gameKey: GameKey, score: number): number {
 
 // ── Logic Game Constants ──
 export const LOGIC_SHAPES: readonly ("circle" | "square" | "triangle" | "diamond")[] = ["circle", "square", "triangle", "diamond"];
-export const LOGIC_COLORS = ["#17c2e0", "#12b886", "#f59e0b", "#4d7dff", "#d63d63"];
+export const LOGIC_COLORS = ["#12a9d1", "#12a87a", "#f09a12", "#4a6dff", "#ec4f78"];

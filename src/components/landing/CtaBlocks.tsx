@@ -26,7 +26,6 @@ function pickSequence(seed: number) {
     const i = Math.floor((s / 233280) * N);
     /* Metnin tam arkası (orta sütunlar, orta satırlar) dizi dışı. */
     const c = i % COLS;
-    const r = Math.floor(i / COLS);
     const behindText = c > 2 && c < COLS - 3;
     if (!behindText && !out.includes(i)) out.push(i);
   }

@@ -1,0 +1,155 @@
+/* ─────────────────────────────────────────────
+   TANITIM SAYFASI (LandingPage.tsx)
+   Tipografi büyük, zemin sakin; renk oyun kapaklarından gelir.
+   ───────────────────────────────────────────── */
+.lp { min-height: 100dvh; background: var(--color-page-bg); color: var(--color-text-body); position: relative; overflow-x: clip; }
+.lp-shell { width: 100%; max-width: 82rem; margin-inline: auto; padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
+.lp h1, .lp h2, .lp h3 { font-family: var(--font-display); color: var(--color-text-strong); margin: 0; text-wrap: balance; }
+.lp p { margin: 0; text-wrap: pretty; }
+.lp button { cursor: pointer; }
+
+.lp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0 1.6rem; border-radius: 1rem; font-size: 1rem; font-weight: 600; transition: transform 0.1s ease, background-color 0.16s ease, filter 0.16s ease; }
+.lp-btn:active { transform: scale(0.97); }
+.lp-btn-sm { min-height: 2.6rem; padding: 0 1.1rem; border-radius: 0.8rem; font-size: 0.9375rem; }
+.lp-btn-quiet { background: var(--color-surface-strong); color: var(--color-text-strong); border: 1px solid var(--color-line-strong); }
+.lp-btn-quiet:hover { background: var(--color-primary-light); }
+.lp-btn-light { background: #fff; color: #143a9e; border: 0; }
+.lp-btn-light:hover { background: #e4ecff; }
+.lp-btn-line { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.36); }
+.lp-btn-line:hover { background: rgba(255, 255, 255, 0.1); }
+.lp-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+/* ── Üst çubuk ── */
+.lp-nav { position: fixed; inset: 0 0 auto; z-index: 50; border-bottom: 1px solid transparent; transition: background-color 0.2s ease, border-color 0.2s ease; }
+.lp-nav[data-scrolled] { background: var(--color-chrome-nav); border-color: var(--color-line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.lp-nav .lp-shell { display: flex; align-items: center; gap: 1.5rem; height: 4.5rem; }
+.lp-nav nav { display: flex; gap: 0.25rem; margin-left: 1rem; }
+.lp-brand, .lp-link, .lp-nav nav button { background: none; border: 0; }
+.lp-brand { padding: 0.5rem 0; }
+.lp-link, .lp-nav nav button { min-height: 2.6rem; padding: 0 0.9rem; border-radius: 0.8rem; font-size: 0.9375rem; font-weight: 500; color: var(--color-text-body); transition: color 0.16s ease, background-color 0.16s ease; }
+.lp-link { font-weight: 600; }
+.lp-link:hover, .lp-nav nav button:hover { color: var(--color-text-strong); background: var(--color-primary-light); }
+.lp-nav-actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.lp-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 0.8rem; background: none; color: var(--color-text-body); }
+.lp-icon:hover { background: var(--color-primary-light); }
+.lp-menu-open { display: none; margin-left: auto; margin-right: -0.6rem; }
+
+.lp-menu { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; padding: 0 1.25rem max(1.25rem, env(safe-area-inset-bottom)); background: var(--color-page-bg); }
+.lp-menu-top { display: flex; align-items: center; justify-content: space-between; height: 4rem; flex-shrink: 0; }
+.lp-menu-top .lp-icon { margin-right: -0.6rem; }
+.lp-menu-links { flex: 1; min-height: 0; overflow-y: auto; padding-top: 1rem; }
+.lp-menu-links button { display: block; width: 100%; padding: 0.7rem 0; border: 0; background: none; text-align: left; font-family: var(--font-display); font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; color: var(--color-text-strong); }
+.lp-menu-bottom { display: grid; gap: 0.6rem; padding-top: 1rem; }
+.lp-menu-theme { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; border: 0; background: none; font-size: 1rem; font-weight: 600; color: var(--color-text-body); }
+
+/* ── Kahraman ── */
+.lp-hero { padding: 6.5rem 0 clamp(3rem, 7vw, 6rem); }
+.lp-hero .lp-shell { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 4vw, 4rem); }
+.lp h1 { font-size: clamp(2.9rem, 5vw, 4.9rem); line-height: 0.98; letter-spacing: -0.05em; font-weight: 700; }
+.lp-hero-text p { margin-top: 1.5rem; max-width: 33rem; font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem); line-height: 1.55; }
+.lp-hero-text .lp-actions { margin-top: 2rem; }
+.lp-arena { height: clamp(30rem, 76vh, 42rem); border-radius: 2.25rem; padding: 1.5rem 1.6rem; }
+.lp-arena-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.9375rem; color: rgba(222, 233, 255, 0.86); }
+.lp-arena-top strong { font-family: var(--font-display); font-size: 1.0625rem; color: #fff; }
+.lp-arena-top b { font-family: var(--font-numeric); color: #fff; margin-left: 0.2rem; }
+.lp-arena-cue { position: relative; display: grid; gap: 0.35rem; margin-top: 1.5rem; text-align: center; }
+.lp-arena-cue strong { font-family: var(--font-display); font-size: clamp(1.5rem, 2.4vw, 2.125rem); letter-spacing: -0.03em; color: #fff; }
+.lp-arena-cue span { font-size: 1rem; color: rgba(222, 233, 255, 0.84); }
+.lp-arena-cue[data-tone="right"] strong { color: #4ce0a8; }
+.lp-arena-cue[data-tone="wrong"] strong { color: #ff9db0; }
+.lp-arena-board { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; container-type: size; }
+
+/* ── Bölümler ── */
+.lp-section { padding-block: clamp(4.5rem, 10vw, 9rem); scroll-margin-top: 3rem; }
+.lp-tint { background: var(--color-surface); }
+.lp-heading { max-width: 46rem; margin-bottom: clamp(2.25rem, 5vw, 4rem); }
+.lp h2 { font-size: clamp(2.125rem, 4.6vw, 4rem); line-height: 1.02; letter-spacing: -0.045em; font-weight: 700; }
+.lp-heading p { margin-top: 1.1rem; max-width: 40rem; font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem); line-height: 1.6; }
+.lp h3 { font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.025em; font-weight: 700; }
+
+/* ── Oyunlar: yedi oyun sekiz göz, ilki iki göz ── */
+.lp-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem 1.25rem; }
+.lp-games li:first-child { grid-column: span 2; }
+.lp .lp-cover { height: clamp(13rem, 19vw, 17rem); border-radius: 1.75rem; }
+.lp-games h3 { margin-top: 1.15rem; }
+.lp-games p { margin-top: 0.4rem; max-width: 26rem; font-size: 1rem; line-height: 1.5; color: var(--color-text-soft); }
+
+/* ── Bir seans ── */
+.lp-shot { display: block; width: 100%; height: auto; border-radius: 1.25rem; box-shadow: 0 0 0 1px var(--color-line-strong), 0 30px 60px -30px rgba(12, 32, 84, 0.45); }
+.lp-story { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); }
+.lp-story ol { list-style: none; margin: 0; padding: 0; }
+.lp-story li { min-height: 56vh; display: flex; flex-direction: column; justify-content: center; }
+.lp-story li h3, .lp-story li p { transition: opacity 0.3s ease; opacity: 0.38; }
+.lp-story li[data-on] h3, .lp-story li[data-on] p { opacity: 1; }
+.lp-story h3 { font-size: clamp(1.5rem, 2.3vw, 2.125rem); letter-spacing: -0.035em; }
+.lp-story li p { margin-top: 0.8rem; font-size: 1.0938rem; line-height: 1.6; }
+.lp-story-inline { display: none; }
+.lp-story-stage > div { position: sticky; top: calc(50vh - 15rem); }
+.lp-story-stage span { display: block; opacity: 0; transform: translateY(14px) scale(0.985); transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.lp-story-stage span + span { position: absolute; inset: 0; }
+.lp-story-stage span[data-on] { opacity: 1; transform: none; }
+
+/* ── Dayanaklar ve sorular: solda başlık, sağda liste ── */
+.lp-split { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: 1rem clamp(2rem, 6vw, 6rem); align-items: start; }
+.lp-evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.25rem; }
+.lp-evidence cite { display: block; margin-top: 0.2rem; font-style: normal; font-size: 0.9375rem; color: var(--color-text-soft); }
+.lp-evidence p { margin-top: 0.6rem; font-size: 1.0625rem; line-height: 1.6; }
+
+/* ── Sorular ── */
+.lp-faq details { border-bottom: 1px solid var(--color-line-strong); interpolate-size: allow-keywords; }
+.lp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.35rem 0; list-style: none; cursor: pointer; font-size: 1.1875rem; font-weight: 600; color: var(--color-text-strong); }
+.lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary svg { flex-shrink: 0; color: var(--color-primary); transition: transform 0.22s ease; }
+.lp-faq details[open] summary svg { transform: rotate(45deg); }
+.lp-faq details p { padding: 0 2.5rem 1.5rem 0; font-size: 1.0625rem; line-height: 1.65; }
+.lp-faq details::details-content { block-size: 0; overflow: hidden; transition: block-size 0.26s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.26s allow-discrete; }
+.lp-faq details[open]::details-content { block-size: auto; }
+
+/* ── Kapanış ── */
+.lp-cta { position: relative; overflow: hidden; padding-block: clamp(6rem, 13vw, 11rem); background: #1f4fd8; text-align: center; }
+/* Bloklar yalnız kenarlarda görünür; yazının arkası boş kalır. */
+.lp-cta .cta-blocks { mask-image: radial-gradient(ellipse 46% 62% at 50% 50%, transparent 70%, #000 100%); }
+.lp-cta .lp-shell { position: relative; z-index: 1; }
+.lp-cta h2 { color: #fff; font-size: clamp(2.6rem, 7vw, 6rem); }
+.lp-cta p { margin: 1.25rem auto 0; font-size: 1.1875rem; color: #e2ebff; }
+.lp-cta .lp-actions { justify-content: center; margin-top: 2.25rem; }
+
+.lp-footer { padding: 2rem 0 max(2rem, env(safe-area-inset-bottom)); }
+.lp-footer .lp-shell { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; }
+.lp-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.lp-footer nav button { min-height: 2.75rem; border: 0; padding: 0; background: none; font-size: 0.9375rem; color: var(--color-text-soft); }
+.lp-footer nav button:hover, .lp-footer a:hover { color: var(--color-text-strong); }
+.lp-footer p { display: flex; align-items: center; gap: 1.25rem; font-size: 0.9375rem; color: var(--color-text-soft); }
+.lp-footer a { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; color: inherit; text-decoration: none; }
+
+@media (max-width: 1023px) {
+  .lp-nav .lp-shell { height: 4rem; }
+  .lp-nav nav, .lp-nav-actions { display: none; }
+  .lp-menu-open { display: grid; }
+  .lp-hero { padding-top: 5.75rem; }
+  .lp-hero .lp-shell { grid-template-columns: 1fr; gap: 2.25rem; }
+  .lp-arena { height: 30rem; border-radius: 1.75rem; padding: 1.15rem 1rem; }
+  .lp-games { grid-template-columns: 1fr 1fr; }
+  .lp-story { grid-template-columns: 1fr; }
+  .lp-story-stage { display: none; }
+  .lp-story ol { display: grid; gap: 3rem; }
+  .lp-story li { min-height: 0; }
+  .lp-story li h3, .lp-story li p { opacity: 1; }
+  .lp-story-inline { display: block; margin-top: 1.25rem; }
+  .lp-shot { border-radius: 0.85rem; }
+  .lp-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 599px) {
+  .lp-hero .lp-actions .lp-btn, .lp-cta .lp-btn { flex: 1 1 auto; }
+  .lp-games { gap: 1.75rem 0.85rem; }
+  .lp .lp-cover { height: 8.5rem; border-radius: 1.25rem; }
+  .lp-games li:first-child .lp-cover { height: 12.5rem; }
+  .lp-games h3 { font-size: 1.125rem; margin-top: 0.8rem; }
+  .lp-games p { font-size: 0.9375rem; }
+  .lp-cta .cta-blocks { display: none; }
+  .lp-footer .lp-shell { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-story-stage span, .lp-faq details::details-content { transition: none; }
+}
+html[data-theme="high-contrast"] .lp-cta { background: #000; border-block: 2px solid var(--color-primary); }

@@ -1,29 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Schibsted_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
+import "./ui.css";
+import "./game.css";
+import "./landing.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
 /*
- * Üç aile, üç ses.
- *
- * Önceki kurgu tek aileye (Schibsted Grotesk) indirilmişti: kontrast
- * yalnızca ağırlık ve harf aralığından geliyordu. Pratikte ekran başlığı
- * ("İyi sabahlar, Ahmet.") ile arayüz başlığı ("Haftalık Plan") aynı
- * sesle konuşuyor, sayfada hiyerarşinin en üst basamağı kayboluyordu.
- * Deniz üç rol tanımlar ve her rolü ayrı bir aileye verir:
- *
- *   · Schibsted Grotesk — ekran başlığı ve büyük sayı. Aile seçimi
- *     `~/dev-starter/knowledge/themes/mimio.md` § 3'teki tipografi
- *     etüdünden geliyor: haber-editoryal kökenli, dar apertürleri sıkı
- *     başlıkta karakter veriyor. Tasarım dokümanı burada Space Grotesk
- *     kullanıyordu; ekosistem etüdü bilinçli olarak onun yerine geçiyor.
- *   · Plus Jakarta Sans — arayüz ve gövde. Yuvarlak terminalleri klinik
- *     yüzeye "çocuk sıcaklığı" katan tek tipografik hamle; 400'de
- *     seans notu, 600-700'de düğme ve etiket.
- *   · IBM Plex Mono — yalnızca sayısal okuma. Skor, süre, persentil ve
- *     span değerleri gövde metninden ayrılmalı; klinik veri hizalı okunur.
- *
- * Üçü de latin-ext taşıyor — Türkçe aksanlar (ı, İ, ğ, ş) tam.
+ * İki aile: Schibsted Grotesk ekran başlığı ve büyük sayı için, Plus Jakarta
+ * Sans geri kalan her şey için. Sayılar aynı aileden, sabit genişlikte dizilir;
+ * üçüncü bir aile hem yük hem gürültüydü.
  */
 const sans = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
@@ -36,13 +22,6 @@ const display = Schibsted_Grotesk({
   subsets: ["latin", "latin-ext"],
   weight: ["500", "600", "700", "800"],
   variable: "--font-display-face",
-  display: "swap",
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-mono-face",
   display: "swap",
 });
 
@@ -79,8 +58,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef3fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#050b16" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0f12" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -93,7 +72,7 @@ export default function RootLayout({ children }: { readonly children: React.Reac
   return (
     // suppressHydrationWarning: aşağıdaki inline script, React hidrasyondan
     // önce data-theme'i yazar; bu kasıtlı sunucu/istemci farkıdır.
-    <html lang="tr" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable}`}>
+    <html lang="tr" suppressHydrationWarning className={`${sans.variable} ${display.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('mimio-theme');var v=(t==='dark'||t==='high-contrast')?t:(t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'light');document.documentElement.setAttribute('data-theme',v);}catch(e){document.documentElement.setAttribute('data-theme','light');}try{if(sessionStorage.getItem('mimio-intro-seen')||localStorage.getItem('mimio-active-therapist-v2'))document.documentElement.setAttribute('data-intro','skip');}catch(e){}` }} />
         <link rel="manifest" href="/manifest.json" />

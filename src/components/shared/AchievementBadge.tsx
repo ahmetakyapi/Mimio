@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Trophy, Star, Flame, Target, Zap, Award, Heart, TrendingUp, Clock, Sparkles } from "lucide-react";
 
@@ -10,9 +10,6 @@ export interface AchievementDef {
   title: string;
   description: string;
   icon: LucideIcon;
-  color: string;
-  gradient: string;
-  category: "session" | "score" | "streak" | "milestone" | "special";
   check: (stats: AchievementStats) => boolean;
   /** Kaç birim tamamlandı / hedef kaç — kilitli rozette ilerleme çubuğu için */
   progress: (stats: AchievementStats) => { current: number; target: number };
@@ -40,250 +37,54 @@ export interface EarnedAchievement {
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   // Session milestones
-  { id: "first-session", title: "İlk Adım", description: "İlk seans tamamlandı", icon: Star, color: "#12b886", gradient: "linear-gradient(135deg, #12b886, #0a7a58)", category: "session", check: (s) => s.totalSessions >= 1, progress: (s) => ({ current: s.totalSessions, target: 1 }), unit: "seans" },
-  { id: "ten-sessions", title: "Düzenli Terapist", description: "10 seans tamamlandı", icon: Award, color: "#2b62f5", gradient: "linear-gradient(135deg, #2b62f5, #17c2e0)", category: "session", check: (s) => s.totalSessions >= 10, progress: (s) => ({ current: s.totalSessions, target: 10 }), unit: "seans" },
-  { id: "fifty-sessions", title: "Deneyimli Uzman", description: "50 seans tamamlandı", icon: Trophy, color: "#f59e0b", gradient: "linear-gradient(135deg, #f59e0b, #a96708)", category: "session", check: (s) => s.totalSessions >= 50, progress: (s) => ({ current: s.totalSessions, target: 50 }), unit: "seans" },
-  { id: "hundred-sessions", title: "Yüzüncü Seans", description: "100 seans başarıyla tamamlandı!", icon: Trophy, color: "#f0708a", gradient: "linear-gradient(135deg, #f0708a, #b8304c)", category: "milestone", check: (s) => s.totalSessions >= 100, progress: (s) => ({ current: s.totalSessions, target: 100 }), unit: "seans" },
+  { id: "first-session", title: "İlk Adım", description: "İlk seans tamamlandı", icon: Star, check: (s) => s.totalSessions >= 1, progress: (s) => ({ current: s.totalSessions, target: 1 }), unit: "seans" },
+  { id: "ten-sessions", title: "Düzenli Terapist", description: "10 seans tamamlandı", icon: Award, check: (s) => s.totalSessions >= 10, progress: (s) => ({ current: s.totalSessions, target: 10 }), unit: "seans" },
+  { id: "fifty-sessions", title: "Deneyimli Uzman", description: "50 seans tamamlandı", icon: Trophy, check: (s) => s.totalSessions >= 50, progress: (s) => ({ current: s.totalSessions, target: 50 }), unit: "seans" },
+  { id: "hundred-sessions", title: "Yüzüncü Seans", description: "100 seans başarıyla tamamlandı!", icon: Trophy, check: (s) => s.totalSessions >= 100, progress: (s) => ({ current: s.totalSessions, target: 100 }), unit: "seans" },
 
   // Score achievements
-  { id: "high-scorer", title: "Yüksek Performans", description: "Tek seansta 200+ puan", icon: Zap, color: "#f59e0b", gradient: "linear-gradient(135deg, #f59e0b, #a96708)", category: "score", check: (s) => s.bestScore >= 200, progress: (s) => ({ current: s.bestScore, target: 200 }), unit: "puan" },
-  { id: "perfect-game", title: "Kusursuz Oyun", description: "Bir oyunda tüm turlar doğru", icon: Sparkles, color: "#4d7dff", gradient: "linear-gradient(135deg, #4d7dff, #2ad6ef)", category: "score", check: (s) => s.perfectGames >= 1, progress: (s) => ({ current: s.perfectGames, target: 1 }), unit: "oyun" },
+  { id: "high-scorer", title: "Yüksek Performans", description: "Tek seansta 200+ puan", icon: Zap, check: (s) => s.bestScore >= 200, progress: (s) => ({ current: s.bestScore, target: 200 }), unit: "puan" },
+  { id: "perfect-game", title: "Kusursuz Oyun", description: "Bir oyunda tüm turlar doğru", icon: Sparkles, check: (s) => s.perfectGames >= 1, progress: (s) => ({ current: s.perfectGames, target: 1 }), unit: "oyun" },
 
   // Streak achievements
-  { id: "three-day-streak", title: "Üç Gün Serisi", description: "3 gün üst üste seans yapıldı", icon: Flame, color: "#d63d63", gradient: "linear-gradient(135deg, #d63d63, #b8304c)", category: "streak", check: (s) => s.sessionStreak >= 3, progress: (s) => ({ current: s.sessionStreak, target: 3 }), unit: "gün" },
-  { id: "week-streak", title: "Haftalık Seri", description: "7 gün üst üste seans yapıldı", icon: Flame, color: "#f59e0b", gradient: "linear-gradient(135deg, #f59e0b, #a96708)", category: "streak", check: (s) => s.sessionStreak >= 7, progress: (s) => ({ current: s.sessionStreak, target: 7 }), unit: "gün" },
+  { id: "three-day-streak", title: "Üç Gün Serisi", description: "3 gün üst üste seans yapıldı", icon: Flame, check: (s) => s.sessionStreak >= 3, progress: (s) => ({ current: s.sessionStreak, target: 3 }), unit: "gün" },
+  { id: "week-streak", title: "Haftalık Seri", description: "7 gün üst üste seans yapıldı", icon: Flame, check: (s) => s.sessionStreak >= 7, progress: (s) => ({ current: s.sessionStreak, target: 7 }), unit: "gün" },
 
   // Diversity achievements
-  { id: "explorer", title: "Kaşif", description: "Tüm oyun türlerini denedi", icon: Target, color: "#17c2e0", gradient: "linear-gradient(135deg, #17c2e0, #0b7f95)", category: "milestone", check: (s) => s.uniqueGamesPlayed >= 7, progress: (s) => ({ current: s.uniqueGamesPlayed, target: 7 }), unit: "oyun" },
+  { id: "explorer", title: "Kaşif", description: "Tüm oyun türlerini denedi", icon: Target, check: (s) => s.uniqueGamesPlayed >= 7, progress: (s) => ({ current: s.uniqueGamesPlayed, target: 7 }), unit: "oyun" },
 
   // Therapist achievements
-  { id: "caring-therapist", title: "İlgili Terapist", description: "10+ seans notu yazıldı", icon: Heart, color: "#f0708a", gradient: "linear-gradient(135deg, #f0708a, #b8304c)", category: "special", check: (s) => s.notesWritten >= 10, progress: (s) => ({ current: s.notesWritten, target: 10 }), unit: "not" },
-  { id: "goal-setter", title: "Hedef Odaklı", description: "5 hedef tamamlandı", icon: TrendingUp, color: "#12b886", gradient: "linear-gradient(135deg, #12b886, #0a7a58)", category: "special", check: (s) => s.goalsCompleted >= 5, progress: (s) => ({ current: s.goalsCompleted, target: 5 }), unit: "hedef" },
-  { id: "weekly-warrior", title: "Haftalık Savaşçı", description: "Bir haftada 10+ seans", icon: Clock, color: "#4d7dff", gradient: "linear-gradient(135deg, #4d7dff, #2ad6ef)", category: "milestone", check: (s) => s.thisWeekSessions >= 10, progress: (s) => ({ current: s.thisWeekSessions, target: 10 }), unit: "seans" },
+  { id: "caring-therapist", title: "İlgili Terapist", description: "10+ seans notu yazıldı", icon: Heart, check: (s) => s.notesWritten >= 10, progress: (s) => ({ current: s.notesWritten, target: 10 }), unit: "not" },
+  { id: "goal-setter", title: "Hedef Odaklı", description: "5 hedef tamamlandı", icon: TrendingUp, check: (s) => s.goalsCompleted >= 5, progress: (s) => ({ current: s.goalsCompleted, target: 5 }), unit: "hedef" },
+  { id: "weekly-warrior", title: "Haftalık Savaşçı", description: "Bir haftada 10+ seans", icon: Clock, check: (s) => s.thisWeekSessions >= 10, progress: (s) => ({ current: s.thisWeekSessions, target: 10 }), unit: "seans" },
 ];
 
-// ── Badge component ──
-interface AchievementBadgeProps {
-  achievement: AchievementDef;
-  earned: boolean;
-  earnedAt?: string;
-  size?: "sm" | "md" | "lg";
-  onClick?: () => void;
-}
-
-export function AchievementBadge({ achievement, earned, earnedAt, size = "md", onClick }: AchievementBadgeProps) {
-  const Icon = achievement.icon;
-  const sizeMap = { sm: { box: 40, icon: 16, text: "text-[12px]" }, md: { box: 56, icon: 22, text: "text-xs" }, lg: { box: 72, icon: 28, text: "text-sm" } };
-  const s = sizeMap[size];
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex flex-col items-center gap-1.5 cursor-pointer border-none bg-transparent group transition-transform hover:scale-105 active:scale-95"
-      title={earned ? `${achievement.title} — ${achievement.description}` : `Kilitli: ${achievement.description}`}
-    >
-      <div
-        className="rounded-2xl flex items-center justify-center relative overflow-hidden transition-all duration-300"
-        style={{
-          width: s.box,
-          height: s.box,
-          background: earned ? achievement.gradient : "rgba(255,255,255,0.04)",
-          border: earned ? `2px solid ${achievement.color}66` : "2px solid rgba(255,255,255,0.08)",
-          boxShadow: earned ? `0 4px 20px ${achievement.color}40` : "none",
-          opacity: earned ? 1 : 0.4,
-          filter: earned ? "none" : "grayscale(1)",
-        }}
-      >
-        {earned && (
-          <div className="absolute inset-0 opacity-20" style={{ background: "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), transparent 60%)" }} />
-        )}
-        <Icon size={s.icon} className="relative z-10" style={{ color: earned ? "#fff" : "var(--color-text-muted)" }} />
-      </div>
-      <span className={`${s.text} font-bold text-center leading-tight max-w-[72px]`} style={{ color: earned ? "var(--color-text-strong)" : "var(--color-text-muted)" }}>
-        {achievement.title}
-      </span>
-      {earned && earnedAt && size === "lg" && (
-        <span className="text-[12px] text-(--color-text-muted)">{new Date(earnedAt).toLocaleDateString("tr-TR")}</span>
-      )}
-    </button>
-  );
-}
-
-// ── Achievement panel ──
-interface AchievementPanelProps {
-  stats: AchievementStats;
-  earned: EarnedAchievement[];
-  onEarn?: (achievementId: string) => void;
-}
-
-export function AchievementPanel({ stats, earned, onEarn }: AchievementPanelProps) {
-  const [newlyUnlocked, setNewlyUnlocked] = useState<string | null>(null);
-
+/** Başarım listesi: kazanılanlar üstte, kalanlar ne kadar kaldığını söyler. */
+export function AchievementPanel({ stats, earned, onEarn }: {
+  readonly stats: AchievementStats;
+  readonly earned: readonly EarnedAchievement[];
+  readonly onEarn?: (achievementId: string) => void;
+}) {
   useEffect(() => {
-    for (const ach of ACHIEVEMENTS) {
-      const isEarned = earned.some(e => e.id === ach.id);
-      if (!isEarned && ach.check(stats)) {
-        onEarn?.(ach.id);
-        setNewlyUnlocked(ach.id);
-        const timer = setTimeout(() => setNewlyUnlocked(null), 4000);
-        return () => clearTimeout(timer);
-      }
-    }
+    for (const a of ACHIEVEMENTS) if (!earned.some((e) => e.id === a.id) && a.check(stats)) onEarn?.(a.id);
   }, [stats, earned, onEarn]);
 
-  const earnedIds = new Set(earned.map(e => e.id));
-  const earnedCount = ACHIEVEMENTS.filter(a => earnedIds.has(a.id)).length;
-  const progressPct = Math.round((earnedCount / ACHIEVEMENTS.length) * 100);
-
-  const categories = [
-    { key: "session" as const, label: "Seans", color: "#2b62f5" },
-    { key: "score" as const, label: "Skor", color: "#f59e0b" },
-    { key: "streak" as const, label: "Seri", color: "#d63d63" },
-    { key: "milestone" as const, label: "Dönüm Noktası", color: "#4d7dff" },
-    { key: "special" as const, label: "Özel", color: "#f0708a" },
-  ];
-
+  const at = new Map(earned.map((e) => [e.id, e.earnedAt]));
+  const list = [...ACHIEVEMENTS].sort((a, b) => Number(at.has(b.id)) - Number(at.has(a.id)));
   return (
-    <div className="flex flex-col gap-6">
-      {/*
-        Üst şerit: tek bir ilerleme halkası + sayaç. Önceki sürümde düz bir
-        çubuk ve "%0 tamamlandı" yazısı vardı; panelin tamamı kilitliyken
-        hiçbir şey söylemiyordu.
-      */}
-      <div className="flex items-center gap-5">
-        <div className="relative shrink-0" style={{ width: 76, height: 76 }}>
-          <svg viewBox="0 0 76 76" className="w-full h-full -rotate-90">
-            <circle cx="38" cy="38" r="33" fill="none" stroke="var(--color-line)" strokeWidth="6" />
-            <circle
-              cx="38" cy="38" r="33" fill="none"
-              stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round"
-              strokeDasharray={2 * Math.PI * 33}
-              strokeDashoffset={2 * Math.PI * 33 * (1 - earnedCount / ACHIEVEMENTS.length)}
-              style={{ transition: "stroke-dashoffset 0.9s cubic-bezier(0.22,1,0.36,1)" }}
-            />
-          </svg>
-          <span className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="numeral text-lg font-bold leading-none text-(--color-text-strong)">{earnedCount}</span>
-            <span className="numeral text-[12px] text-(--color-text-muted) leading-none mt-0.5">/{ACHIEVEMENTS.length}</span>
-          </span>
-        </div>
-        <div className="min-w-0">
-          <h3 className="font-display text-xl font-extrabold text-(--color-text-strong) m-0 tracking-tight">
-            {earnedCount === 0 ? "Henüz başarım yok" : earnedCount === ACHIEVEMENTS.length ? "Hepsi tamamlandı" : `${earnedCount} başarım kazanıldı`}
-          </h3>
-          <p className="text-sm text-(--color-text-soft) m-0 mt-1 leading-relaxed">
-            {earnedCount === 0
-              ? "Seans oynattıkça, not tuttukça ve hedef tamamladıkça açılırlar."
-              : `%${progressPct} tamamlandı. Kalan ${ACHIEVEMENTS.length - earnedCount} başarımın koşulunu aşağıda görebilirsin.`}
-          </p>
-        </div>
-      </div>
-
-      {/* Yeni açılan başarım kutlaması */}
-      {newlyUnlocked && (() => {
-        const ach = ACHIEVEMENTS.find(a => a.id === newlyUnlocked);
-        if (!ach) return null;
-        const Icon = ach.icon;
+    <ul className="rows">
+      {list.map((a) => {
+        const Icon = a.icon;
+        const when = at.get(a.id);
+        const { current, target } = a.progress(stats);
         return (
-          <div className="flex items-center gap-3 rounded-2xl p-4"
-            style={{ border: `1px solid ${ach.color}55`, background: `color-mix(in srgb, ${ach.color} 8%, transparent)`, animation: "page-fade-in 0.4s ease" }}>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: ach.color }}>
-              <Icon size={20} style={{ color: "var(--color-text-inverse)" }} />
-            </div>
-            <div>
-              <p className="text-[12px] font-semibold m-0" style={{ color: ach.color }}>Yeni Başarım</p>
-              <p className="text-sm font-bold text-(--color-text-strong) m-0">{ach.title}</p>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Kategoriler — her başarım kendi koşulunu ve ilerlemesini taşır */}
-      {categories.map(cat => {
-        const items = ACHIEVEMENTS.filter(a => a.category === cat.key);
-        if (items.length === 0) return null;
-        const catEarned = items.filter(a => earnedIds.has(a.id)).length;
-        return (
-          <section key={cat.key}>
-            <div className="flex items-baseline gap-2 mb-3">
-              <h4 className="text-[12px] font-semibold m-0" style={{ color: cat.color }}>{cat.label}</h4>
-              <span className="numeral text-[12px] text-(--color-text-muted)">{catEarned}/{items.length}</span>
-              <span className="flex-1 h-px" style={{ background: "var(--color-line)" }} />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-2.5">
-              {items.map(ach => {
-                const e = earned.find(x => x.id === ach.id);
-                const isEarned = !!e;
-                const { current, target } = ach.progress(stats);
-                const pct = Math.min(100, Math.round((current / Math.max(1, target)) * 100));
-                const Icon = ach.icon;
-                return (
-                  <div
-                    key={ach.id}
-                    className="relative flex items-start gap-3 rounded-2xl p-3.5 overflow-hidden transition-colors"
-                    style={{
-                      background: isEarned ? `color-mix(in srgb, ${ach.color} 7%, transparent)` : "var(--color-surface-elevated)",
-                      border: `1px solid ${isEarned ? `color-mix(in srgb, ${ach.color} 32%, transparent)` : "var(--color-line)"}`,
-                    }}
-                  >
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                      style={{
-                        background: isEarned ? ach.color : "var(--color-surface)",
-                        border: isEarned ? "none" : "1px solid var(--color-line)",
-                      }}
-                    >
-                      <Icon
-                        size={18}
-                        style={{ color: isEarned ? "var(--color-text-inverse)" : "var(--color-text-disabled)" }}
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <strong
-                          className="text-[13px] font-bold truncate"
-                          style={{ color: isEarned ? "var(--color-text-strong)" : "var(--color-text-soft)" }}
-                        >
-                          {ach.title}
-                        </strong>
-                        {isEarned && (
-                          <span className="text-[12px] shrink-0" style={{ color: ach.color }}>✓</span>
-                        )}
-                      </div>
-                      <p className="text-[12px] text-(--color-text-muted) m-0 mt-0.5 leading-snug">
-                        {ach.description}
-                      </p>
-
-                      {isEarned ? (
-                        e?.earnedAt && (
-                          <p className="numeral text-[12px] text-(--color-text-muted) m-0 mt-1.5">
-                            {new Date(e.earnedAt).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}
-                          </p>
-                        )
-                      ) : (
-                        <div className="mt-2 flex items-center gap-2">
-                          <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: "var(--color-line)" }}>
-                            <div
-                              className="h-full rounded-full transition-[width] duration-700"
-                              style={{ width: `${pct}%`, background: ach.color, opacity: 0.7 }}
-                            />
-                          </div>
-                          <span className="numeral text-[12px] text-(--color-text-muted) shrink-0">
-                            {Math.min(current, target)}/{target} {ach.unit}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <li key={a.id} className="row">
+            <Icon size={19} strokeWidth={1.8} className="shrink-0" style={{ color: when ? "var(--color-primary)" : "var(--color-text-disabled)" }} />
+            <span className="row-main"><strong>{a.title}</strong><small>{a.description}</small></span>
+            <span className="num hint shrink-0">{when ? new Date(when).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : `${Math.min(current, target)} / ${target}`}</span>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

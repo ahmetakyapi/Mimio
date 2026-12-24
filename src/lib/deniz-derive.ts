@@ -11,14 +11,7 @@
  */
 
 import { GAME_TABS, GAME_CATEGORIES, normalizeScore } from "./game-constants";
-import type {
-  ClientProfile,
-  RecentSessionEntry,
-  WeeklyPlan,
-  WeeklyPlanEntry,
-  DayKey,
-  PlatformGameKey,
-} from "./platform-data";
+import type { ClientProfile, RecentSessionEntry, WeeklyPlan, WeeklyPlanEntry, DayKey, PlatformGameKey } from "./platform-data";
 
 export const DAY_KEYS: readonly DayKey[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 export const DAY_LABELS: Record<DayKey, string> = {
@@ -345,7 +338,7 @@ export function buildInsights(
         id: `plateau-${c.id}`,
         tone: "amber",
         label: "Plato",
-        text: `**${firstName(c.displayName)}** — skor 3 seanstır sabit. Zorluğu bir kademe artırmayı dene.`,
+        text: `**${firstName(c.displayName)}** son üç seansta aynı skorda kaldı. Zorluğu bir kademe artırmayı dene.`,
       });
     }
 
@@ -354,7 +347,7 @@ export function buildInsights(
         id: `near-${c.id}`,
         tone: "green",
         label: "Hedef Yakın",
-        text: `**${firstName(c.displayName)}** — ortalama hedefin %${Math.round((m.averageScore / targetScore) * 100)}'ünde. Bu hafta kapanabilir.`,
+        text: `**${firstName(c.displayName)}** hedefe yaklaştı: ortalaması ${m.averageScore}, hedef ${targetScore}.`,
       });
     }
 
@@ -364,7 +357,7 @@ export function buildInsights(
         id: `idle-${c.id}`,
         tone: "primary",
         label: "Ara Verdi",
-        text: `**${firstName(c.displayName)}** — ${days} gündür seans görmedi. Plana bir slot ekle.`,
+        text: `**${firstName(c.displayName)}** ${days} gündür seansa gelmedi. Haftalık plana bir seans ekleyebilirsin.`,
       });
     }
   }
@@ -376,7 +369,7 @@ export function buildInsights(
       id: `domain-${empty.key}`,
       tone: "amber",
       label: "Alan Boşluğu",
-      text: `**${empty.label}** alanında hiç seans yok. Denge için 2 seans ekle.`,
+      text: `**${empty.label}** alanında henüz seans yok.`,
     });
   }
 

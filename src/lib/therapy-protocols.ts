@@ -9,7 +9,6 @@ export const THERAPY_PROTOCOLS: TherapyProtocol[] = [
   {
     id: "adhd-basic",
     name: "DEHB Temel Dikkat Programı",
-    emoji: "🎯",
     domain: "Nöroçeşitlilik",
     color: "#4d7dff",
     duration: 6,
@@ -29,7 +28,6 @@ export const THERAPY_PROTOCOLS: TherapyProtocol[] = [
   {
     id: "stroke-cognitive",
     name: "İnme Sonrası Kognitif Rehabilitasyon",
-    emoji: "🧠",
     domain: "Nörolojik",
     color: "#d63d63",
     duration: 8,
@@ -51,7 +49,6 @@ export const THERAPY_PROTOCOLS: TherapyProtocol[] = [
   {
     id: "geriatric-stimulation",
     name: "Yaşlı Kognitif Uyarım Programı",
-    emoji: "🌟",
     domain: "Geriatrik",
     color: "#f59e0b",
     duration: 4,
@@ -69,7 +66,6 @@ export const THERAPY_PROTOCOLS: TherapyProtocol[] = [
   {
     id: "school-readiness",
     name: "Okul Hazırlık Programı",
-    emoji: "📚",
     domain: "Pediatrik",
     color: "#12b886",
     duration: 6,
@@ -89,7 +85,6 @@ export const THERAPY_PROTOCOLS: TherapyProtocol[] = [
   {
     id: "executive-function",
     name: "Yürütücü İşlev Geliştirme",
-    emoji: "⚙️",
     domain: "İş & Verimlilik",
     color: "#17c2e0",
     duration: 6,

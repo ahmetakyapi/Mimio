@@ -4,23 +4,8 @@
  * Extracted from MimioApp.tsx for maintainability.
  */
 
-import type {
-  CommandKey,
-  DifferenceTile,
-  LogicCell,
-  LogicPuzzle,
-  LogicShape,
-  Scoreboard,
-  ScanTile,
-} from "@/lib/game-types";
-import {
-  EMPTY_SCOREBOARD,
-  LOGIC_COLORS,
-  LOGIC_SHAPES,
-  MEMORY_TILES,
-  ROUTE_COMMANDS,
-  SYMBOL_LIBRARY,
-} from "@/lib/game-constants";
+import type { CommandKey, DifferenceTile, LogicCell, LogicPuzzle, LogicShape, Scoreboard, ScanTile } from "@/lib/game-types";
+import { EMPTY_SCOREBOARD, LOGIC_COLORS, LOGIC_SHAPES, MEMORY_TILES, ROUTE_COMMANDS, SYMBOL_LIBRARY } from "@/lib/game-constants";
 
 export function randomIndex(length: number, avoid?: number): number {
   let next = Math.floor(Math.random() * length);
@@ -77,7 +62,7 @@ export function createDifferenceRound(round: number) {
   const oddTileIndex = randomIndex(6);
   const tiles: DifferenceTile[] = Array.from({ length: 6 }, (_, index) => {
     const variant = index === oddTileIndex ? SYMBOL_LIBRARY[oddIndex] : SYMBOL_LIBRARY[baseIndex];
-    return { id: `diff-${round}-${index}`, odd: index === oddTileIndex, rotation: (index % 2 === 0 ? -2 : 2) + (index === oddTileIndex ? 4 : 0), ...variant };
+    return { id: `diff-${round}-${index}`, odd: index === oddTileIndex, ...variant };
   });
   return { tiles, oddId: tiles[oddTileIndex].id };
 }
@@ -91,11 +76,11 @@ export function createScanRound(round: number, tileCount = 9): { tiles: ScanTile
   const distractors = [SYMBOL_LIBRARY[distractorOne], SYMBOL_LIBRARY[distractorTwo]];
   const tiles = shuffleArray(
     Array.from({ length: tileCount }, (_, index) => {
-      if (index === 0) return { ...targetVariant, target: true, rotation: 4 };
+      if (index === 0) return { ...targetVariant, target: true };
       const variant = distractors[index % distractors.length];
-      return { ...variant, target: false, rotation: index % 2 === 0 ? -2 : 2 };
+      return { ...variant, target: false };
     })
-  ).map((tile, index) => ({ id: `scan-${round}-${index}`, ...tile, rotation: tile.rotation + (index % 2 === 0 ? -1 : 1) }));
+  ).map((tile, index) => ({ id: `scan-${round}-${index}`, ...tile }));
   const targetTile = tiles.find((tile) => tile.target) ?? null;
   return { tiles, targetLabel: targetVariant.label, targetId: targetTile?.id ?? null };
 }
@@ -110,16 +95,6 @@ export function mergeScoreboard(payload: Partial<Scoreboard> | null | undefined)
     scan: { ...EMPTY_SCOREBOARD.scan, ...(payload?.scan ?? {}) },
     logic: { ...EMPTY_SCOREBOARD.logic, ...(payload?.logic ?? {}) },
   };
-}
-
-export function renderLogicShape(shape: LogicShape, color: string, size = 40): string {
-  const s = size;
-  const half = s / 2;
-  if (shape === "circle") return `<circle cx="${half}" cy="${half}" r="${half * 0.7}" fill="${color}" />`;
-  if (shape === "square") { const pad = s * 0.15; return `<rect x="${pad}" y="${pad}" width="${s - pad * 2}" height="${s - pad * 2}" rx="4" fill="${color}" />`; }
-  if (shape === "triangle") return `<polygon points="${half},${s * 0.1} ${s * 0.9},${s * 0.9} ${s * 0.1},${s * 0.9}" fill="${color}" />`;
-  const pad = s * 0.1;
-  return `<polygon points="${half},${pad} ${s - pad},${half} ${half},${s - pad} ${pad},${half}" fill="${color}" />`;
 }
 
 export function createLogicPuzzle(): LogicPuzzle {

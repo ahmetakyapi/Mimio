@@ -289,7 +289,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
         evidenceBase: "Manipülasyon görevleri ince motor gelişimde etkindir (Case-Smith & O'Brien, 2015). Tripod kavrama erken yazı yazma temelini oluşturur.",
         therapistTips: [
           "Başlangıçta büyük boncuklar kullanın; gelişimle 5 mm'ye kadar küçültün.",
-          "Renk-desen sıralaması ekleyerek bilişsel bileşen ekleyin (ped-g5 için).",
+          "Renk-desen sıralaması ekleyerek bilişsel bileşen ekleyin.",
           "Süre kaydedin ve grafik tutun – çocuk motivasyonu için yararlı.",
         ],
       },
@@ -453,7 +453,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "mh-a2",
-        label: "Davranışsal aktivasyon – haftalık plan",
+        label: "Davranışsal aktivasyon: haftalık plan",
         subSkill: "Aktivite planlama",
         activityType: "Yapılandırılmış planlama",
         description: "Haz veren (pleasurable), başarı hissettiren (mastery) ve zorunlu aktiviteleri dengeli şekilde planlayarak depresyon ile ataletle mücadele etme.",
@@ -489,7 +489,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "mh-a4",
-        label: "Sanat terapisi – duygu ifadesi",
+        label: "Sanat terapisi: duygu ifadesi",
         subSkill: "Duygu farkındalığı",
         activityType: "Yaratıcı aktivite",
         description: "Sözel ifadesi zor olan duyguları görsel araçlarla (çizim, renk, kolaj) ifade etme; serbest çizim veya yapılandırılmış temalar kullanılabilir.",
@@ -628,7 +628,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "nr-a4",
-        label: "Mutfak simülasyonu – bilateral koordinasyon",
+        label: "Mutfak simülasyonu: bilateral koordinasyon",
         subSkill: "Bilateral koordinasyon",
         activityType: "Günlük yaşam pratiği",
         description: "Basit yemek hazırlama (meyve kesme, şişe açma, karıştırma) adımlarını iki eli kullanarak gerçekleştirme; etkilenen tarafın asistan el olarak aktif kullanımı.",
@@ -732,7 +732,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "nd-a3",
-        label: "Dur ve düşün – inhibisyon oyunu",
+        label: "Dur ve düşün: inhibisyon oyunu",
         subSkill: "Dikkat ve inhibisyon",
         activityType: "Bilişsel aktivite",
         description: "Sinyal kartlarıyla 'aksiyon al / dur' komutları verilen inhibisyon kontrolü çalışması; dürtüsellik ve tepki kontrolü hedeflenir.",
@@ -835,7 +835,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "ge-a2",
-        label: "Bilişsel stimülasyon – dijital oyunlar",
+        label: "Bilişsel stimülasyon: dijital oyunlar",
         subSkill: "Bilişsel stimülasyon",
         activityType: "Dijital oyun",
         description: "Kart eşleme, sıra hatırlama ve hedef tarama oyunlarıyla hafıza, dikkat ve görsel işleme çalışması.",
@@ -889,7 +889,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "ge-a5",
-        label: "Anlamlı aktivite grubu – hobi atölyesi",
+        label: "Anlamlı aktivite grubu: hobi atölyesi",
         subSkill: "Bilişsel stimülasyon",
         activityType: "Grup aktivitesi",
         description: "El sanatları, müzik dinleme, bahçecilik veya hikaye paylaşımı gibi anlamlı grup aktiviteleriyle sosyal katılım ve bilişsel uyarım.",
@@ -990,7 +990,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "wp-a4",
-        label: "Dikkat dağıtıcı kontrolü – çevre düzenleme",
+        label: "Dikkat dağıtıcı kontrolü: çevre düzenleme",
         subSkill: "Çevre düzenleme",
         activityType: "Çevre düzenleme",
         description: "Çalışma ortamındaki görsel, işitsel ve dijital dikkat dağıtıcıları analiz etme ve kişiye özgü kontrol stratejileri geliştirme.",
@@ -1073,7 +1073,7 @@ export const THERAPY_DOMAINS: TherapyDomain[] = [
       },
       {
         id: "cs-a3",
-        label: "Rol yapma – günlük sosyal senaryolar",
+        label: "Rol yapma: günlük sosyal senaryolar",
         subSkill: "Para ve alışveriş yönetimi",
         activityType: "Sosyal beceri çalışması",
         description: "Restoran siparişi, eczane iletişimi veya banka işlemi gibi günlük sosyal durumları canlandırarak iletişim ve problem çözme pratiği.",
