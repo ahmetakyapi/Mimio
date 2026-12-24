@@ -32,7 +32,7 @@ const OUT_DIR = path.join(process.cwd(), "public", "app");
 const OUTPUT_WIDTH = 2200;
 const WEBP_QUALITY = 80;
 
-/* Tanıtım sayfasının kullandığı beş ekran. `nav` kenar çubuğundaki satırın adı. */
+/* Tanıtım sayfasının kullandığı ekranlar; telefon görüntüsü en sonda alınır. `nav` kenar çubuğundaki satırın adı. */
 const SHOTS = [
   { key: "today", nav: null, height: 900, width: 1440 },
   { key: "games", nav: "Oyunlar", height: 820, width: 1280 },
@@ -100,6 +100,11 @@ async function main() {
         await save(page, `${shot.key}-${theme}`);
       }
       await playScan(page, theme);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(page.url());
+      await page.locator(".tabbar").waitFor();
+      await page.waitForTimeout(2000);
+      await save(page, `phone-${theme}`);
       await context.close();
     }
   } finally {

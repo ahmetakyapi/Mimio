@@ -20,7 +20,7 @@ import { useIntroDone } from "./motion/Intro";
  * Tanıtım sayfası.
  *
  * Tek iddia: seans oyunla yürür, ölçüm kendiliğinden tutulur. Kahraman bunu
- * anlatmaz, oynatır; sağdaki tahta uygulamadaki Sıra Hafızası'nın kendisi.
+ * anlatmaz, oynatır; sahnedeki bloklar Sıra Hafızası'nın kuralıyla çalışır, yanındaki not gerçek ölçümden yazılır.
  * Sonrası sırayla: oyunlar, bir seansın akışı, günlük ekran, oyunların
  * dayandığı görevler, sorular. Her bölüm tek şey anlatır. Sayı ve iddialar üründen gelir.
  */
@@ -47,11 +47,14 @@ const GAME_LINES: Record<string, string> = {
   logic: "Satır ve sütunun kuralını bulup boş kareyi tamamlama.",
 };
 
+/* Kahraman Sıra Hafızası'nı oynatıyor; listenin büyük karesi başka oyunun. */
+const GAMES = [...GAME_TABS].sort((a, b) => Number(b.key === "scan") - Number(a.key === "scan"));
+
 const EVIDENCE = [
-  { title: "Corsi Blok Görevi", source: "Corsi, 1972", body: "Kişinin sırasıyla hatırlayabildiği en uzun blok dizisi, görsel ve uzamsal kısa süreli belleği gösterir. Sıra Hafızası bu uzunluğu kaydeder." },
-  { title: "Fitts Yasası", source: "Fitts, 1954", body: "Bir hedefe ulaşma süresi, hedefin uzaklığına ve büyüklüğüne bağlıdır. Mavi Nabız dokunma süresini ve isabeti birlikte tutar." },
-  { title: "Görsel Arama", source: "Treisman ve Gelade, 1980", body: "Benzer ögelerin arasında tek bir hedefi aramak dikkati adım adım çalıştırır. Hedef Tarama kalabalığı zorlukla birlikte artırır." },
-  { title: "Matris Tamamlama", source: "Raven, 1938", body: "Eksik kareyi bulmak için satır ve sütundaki kuralı çıkarmak gerekir. Dizi Mantık aynı düzeni renk ve şekille kurar." },
+  { game: "memory", title: "Corsi Blok Görevi", source: "Corsi, 1972", body: "Kişinin sırasıyla hatırlayabildiği en uzun blok dizisi, görsel ve uzamsal kısa süreli belleği gösterir. Sıra Hafızası bu uzunluğu kaydeder." },
+  { game: "pulse", title: "Fitts Yasası", source: "Fitts, 1954", body: "Bir hedefe ulaşma süresi, hedefin uzaklığına ve büyüklüğüne bağlıdır. Mavi Nabız dokunma süresini ve isabeti birlikte tutar." },
+  { game: "scan", title: "Görsel Arama", source: "Treisman ve Gelade, 1980", body: "Benzer ögelerin arasında tek bir hedefi aramak dikkati adım adım çalıştırır. Hedef Tarama kalabalığı zorlukla birlikte artırır." },
+  { game: "logic", title: "Matris Tamamlama", source: "Raven, 1938", body: "Eksik kareyi bulmak için satır ve sütundaki kuralı çıkarmak gerekir. Dizi Mantık aynı düzeni renk ve şekille kurar." },
 ] as const;
 
 const FAQ = [
@@ -210,19 +213,15 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
         {/* ── Kahraman: sayfanın kendisi oyun ── */}
         <section className="lp-hero">
           <div className="lp-shell">
-            <div className="lp-hero-text">
-              <h1><MaskLines play={introDone} delay={0.05} stagger={0.1} lines={["Seansı", "Oyuna Çevirin"]} /></h1>
-              <Rise play={introDone} delay={0.3}>
-                <p>Ergoterapistler için yedi terapi oyunu, danışan dosyası ve haftalık plan bir arada. Danışan oynarken skorlar ve tepki süreleri kendiliğinden kaydedilir.</p>
-              </Rise>
-              <Rise play={introDone} delay={0.4}>
-                <div className="lp-actions">
-                  <button type="button" onClick={onRegister} className="btn-signature lp-btn">Ücretsiz Başlayın</button>
-                  <button type="button" onClick={() => scrollTo("games")} className="lp-btn lp-btn-quiet">Oyunları Görün</button>
-                </div>
-              </Rise>
-            </div>
-            <Rise play={introDone} delay={0.2} y={40} className="lp-hero-stage">
+            <h1><MaskLines play={introDone} delay={0.05} lines={["Seansı Oyuna Çevirin"]} /></h1>
+            <Rise play={introDone} delay={0.2} className="lp-hero-lead">
+              <p>Ergoterapistler için yedi terapi oyunu, danışan dosyası ve haftalık plan. Danışan oynar, ölçümleri ve not taslağını Mimio tutar.</p>
+              <div className="lp-actions">
+                <button type="button" onClick={onRegister} className="btn-signature lp-btn">Ücretsiz Başlayın</button>
+                <button type="button" onClick={() => scrollTo("games")} className="lp-btn lp-btn-quiet">Oyunları Görün</button>
+              </div>
+            </Rise>
+            <Rise play={introDone} delay={0.3} y={48}>
               <HeroGame play={introDone} />
             </Rise>
           </div>
@@ -235,7 +234,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               Her oyun tek bir beceriye odaklanır, üç zorlukta oynanır ve bir cümleyle anlatılır.
             </Heading>
             <ul className="lp-games">
-              {GAME_TABS.map((g) => (
+              {GAMES.map((g) => (
                 <li key={g.key} className="cover-host">
                   <GameCover game={g.key as PlatformGameKey} className="lp-cover" />
                   <h3>{g.title}</h3>
@@ -259,7 +258,10 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
           <div className="lp-shell">
             <Heading title="Güne Tek Ekrandan Başlayın">Sıradaki seans, günün akışı ve ilgilenmeniz gereken danışanlar. Plan, not ve rapor aynı dosyaya bağlı.</Heading>
             {mounted ? (
-              <Image src={theme === "light" ? "/app/today-light.webp" : "/app/today-dark.webp"} alt="Mimio Bugün ekranı: sıradaki seans ve günün akışı" width={1440} height={900} sizes="(max-width: 1280px) 94vw, 1200px" className="lp-shot" />
+              <div className="lp-devices">
+                <Image src={`/app/today-${theme === "light" ? "light" : "dark"}.webp`} alt="Mimio Bugün ekranı: sıradaki seans ve günün akışı" width={1440} height={900} sizes="(max-width: 1280px) 94vw, 1120px" className="lp-shot" />
+                <Image src={`/app/phone-${theme === "light" ? "light" : "dark"}.webp`} alt="Aynı ekranın telefondaki hâli" width={390} height={844} sizes="280px" className="lp-shot" />
+              </div>
             ) : <div style={{ aspectRatio: "1440 / 900" }} />}
           </div>
         </section>
@@ -270,10 +272,13 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
             <Heading title="Araştırmadan Oyuna">Oyunlar, psikolojide uzun süredir kullanılan görevlerden esinlenir. Mimio tanı koymaz ve standart testlerin yerine geçmez.</Heading>
             <ul className="lp-evidence">
               {EVIDENCE.map((e) => (
-                <li key={e.title}>
-                  <h3>{e.title}</h3>
-                  <cite>{e.source}</cite>
-                  <p>{e.body}</p>
+                <li key={e.title} className="cover-host">
+                  <GameCover game={e.game} className="lp-thumb" />
+                  <div>
+                    <h3>{e.title}</h3>
+                    <cite>{e.source}</cite>
+                    <p>{e.body}</p>
+                  </div>
                 </li>
               ))}
             </ul>

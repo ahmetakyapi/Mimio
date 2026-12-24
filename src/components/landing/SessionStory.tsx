@@ -16,9 +16,11 @@ function Shot({ name, title }: { readonly name: string; readonly title: string }
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   /* Tema istemcide okunana kadar yer tutucu durur, iki görüntü birden inmez. */
-  if (!mounted) return <i className="lp-shot" style={{ aspectRatio: "1280 / 820" }} />;
+  if (!mounted) return <i className="lp-frame" data-shot={name} />;
   return (
-    <Image src={`/app/${name}-${theme === "light" ? "light" : "dark"}.webp`} alt={`Mimio ekranı: ${title}`} width={1280} height={820} sizes="(max-width: 1023px) 92vw, 760px" className="lp-shot" />
+    <i className="lp-frame" data-shot={name}>
+      <Image src={`/app/${name}-${theme === "light" ? "light" : "dark"}.webp`} alt={`Mimio ekranı: ${title}`} width={1280} height={820} sizes="(max-width: 1023px) 200vw, 1200px" className="lp-shot" />
+    </i>
   );
 }
 
