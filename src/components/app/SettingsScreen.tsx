@@ -53,7 +53,7 @@ export function SettingsScreen({ therapist, theme, preference, onThemeChange, pr
       </Group>
 
       <Group title="Görünüm">
-        <Line label="Tema" desc="Oyun ekranı her temada aynı kalır">
+        <Line label="Tema" desc="Oyun tahtası da temaya uyar, simgeler aynı kalır">
           <SegmentedControl label="Tema" value={theme === "high-contrast" ? "" : preference === "system" ? "system" : theme} onChange={(v) => v && onThemeChange(v as Theme)} options={[{ value: "light", label: "Açık" }, { value: "dark", label: "Koyu" }, { value: "system", label: "Sistem" }]} />
         </Line>
         <Toggle label="Yüksek Kontrast" desc="Düz zeminler ve belirgin kenarlar" on={theme === "high-contrast"} onChange={(v) => onThemeChange(v ? "high-contrast" : "system")} />

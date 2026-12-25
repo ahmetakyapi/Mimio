@@ -70,6 +70,8 @@ async function playScan(page, theme) {
   await page.locator(".side-row", { hasText: "Oyunlar" }).click();
   await page.locator(".game-tile", { hasText: "Hedef Tarama" }).click();
   await page.getByRole("button", { name: "Oyunu Başlat" }).click();
+  /* `play` çerçevesi neredeyse kare: dar ekranda tahta da yan panel de kırpılmadan sığar. */
+  await page.setViewportSize({ width: 1040, height: 872 });
   for (let round = 0; round < 40 && !(await page.locator(".result").count()); round += 1) {
     await page.waitForTimeout(650);
     if (round === 5) await save(page, `play-${theme}`);
@@ -77,6 +79,7 @@ async function playScan(page, theme) {
     if (!target) break;
     await page.locator(`.bgrid .blk[aria-label$=", ${target}"]`).first().click({ timeout: 1500 }).catch(() => {});
   }
+  await page.setViewportSize({ width: 1280, height: 820 });
   await page.waitForTimeout(2500);
   await save(page, `outcome-${theme}`);
 }

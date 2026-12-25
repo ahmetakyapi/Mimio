@@ -79,6 +79,19 @@ export function domainColor(key: PlatformGameKey): string {
   return d ? DOMAIN_META[d].color : "var(--color-text-soft)";
 }
 
+/** Beceri alanının blok tonu: yazıda değil yüzeyde kullanılır, her iki temada aynıdır. */
+const BLOCK_TONES = ["#4f84f0", "#3bb592", "#8a76ea", "#eab054"] as const;
+export function blockTone(key: PlatformGameKey): string {
+  const i = { logic: 0, pulse: 1, route: 1, difference: 2, scan: 2, memory: 3, pairs: 3 }[key];
+  return BLOCK_TONES[i];
+}
+
+/** Beceri alanının blok tonu; açıklama noktaları rozetlerle aynı rengi taşır. */
+export function domainTone(key: DomainKey): string {
+  const game = GAME_TABS.map((g) => g.key as PlatformGameKey).find((g) => gameDomain(g) === key);
+  return game ? blockTone(game) : BLOCK_TONES[0];
+}
+
 export function categoryTitle(key: DomainKey): string {
   return CATEGORY_BY_KEY.get(key)?.title ?? key;
 }

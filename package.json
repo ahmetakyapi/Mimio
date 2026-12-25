@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "db:bootstrap": "node scripts/db-bootstrap.mjs",
-    "vercel-build": "node scripts/db-bootstrap.mjs && next build",
-    "db:seed": "node scripts/db-bootstrap.mjs && node scripts/seed-demo.mjs"
+    "vercel-build": "node scripts/db-bootstrap.mjs && node scripts/vercel-seed.mjs && next build",
+    "db:seed": "node scripts/db-bootstrap.mjs && node scripts/seed-demo.mjs",
+    "db:ekle": "node scripts/db-bootstrap.mjs && node scripts/seed-demo.mjs --ekle"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

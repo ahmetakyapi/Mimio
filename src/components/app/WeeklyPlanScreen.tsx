@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * Haftalık Plan: yedi gün, yedi sütun. Bloklar nötr; beceri alanı yalnız ince
- * bir renkli çizgiyle söylenir, dağılımın sayıları ızgaranın altında tek
+ * Haftalık Plan: yedi gün, yedi sütun. Bloğun açık tonu ve simgesi beceri
+ * alanını söyler, dağılımın sayıları ızgaranın altında tek
  * satırdadır. Telefonda aynı veri gün gün alt alta akar.
  */
 
@@ -11,7 +11,8 @@ import { ChevronRight, Copy, ListChecks, Plus, X } from "lucide-react";
 import type { ClientProfile, DayKey, PlatformGameKey, RecentSessionEntry, WeeklyPlan, WeeklyPlanEntry } from "@/lib/platform-data";
 import { GAME_TABS } from "@/lib/game-constants";
 import { THERAPY_PROTOCOLS } from "@/lib/therapy-protocols";
-import { DAY_KEYS, DAY_LABELS, domainBalance, domainColor, gameTitle, isoDate, startOfWeek } from "@/lib/deniz-derive";
+import { DAY_KEYS, DAY_LABELS, domainBalance, blockTone, domainTone, gameTitle, isoDate, startOfWeek } from "@/lib/deniz-derive";
+import { GameBadge } from "@/components/game/GameBadge";
 import { Dialog, Menu, ScreenHeader } from "./primitives";
 
 const DAY_LONG: Record<DayKey, string> = { mon: "Pazartesi", tue: "Salı", wed: "Çarşamba", thu: "Perşembe", fri: "Cuma", sat: "Cumartesi", sun: "Pazar" };
@@ -106,9 +107,9 @@ export function WeeklyPlanScreen({ now, clients, plans, weekCapacity, onAddEntry
             <h2 className="day-head"><span className="max-lg:hidden">{DAY_LABELS[day]}</span><span className="lg:hidden">{DAY_LONG[day]}</span><b className="num">{dates[i].getDate()}</b></h2>
             <ul>
               {shown(day).map((b) => (
-                <li key={`${b.clientId}-${b.index}`} className="slot" data-done={b.entry.completed || undefined} style={{ "--c": domainColor(b.entry.gameKey) } as React.CSSProperties}>
+                <li key={`${b.clientId}-${b.index}`} className="slot" data-done={b.entry.completed || undefined} style={{ "--c": blockTone(b.entry.gameKey) } as React.CSSProperties}>
                   <button type="button" className="slot-main" onClick={() => onStartSession(b.clientId, b.entry.gameKey)} aria-label={`${b.clientName}, ${gameTitle(b.entry.gameKey)} seansını başlat`}>
-                    <span className="num slot-time">{b.entry.time ?? "Saatsiz"}</span>
+                    <span className="slot-top"><GameBadge game={b.entry.gameKey} size={28} /><span className="num slot-time">{b.entry.time ?? "Saatsiz"}</span></span>
                     <span className="min-w-0"><strong>{b.clientName}</strong><small>{gameTitle(b.entry.gameKey)}</small></span>
                   </button>
                   <button type="button" className="slot-x" onClick={() => onRemoveEntry(b.clientId, b.day, b.index)} aria-label={`${b.clientName}, ${gameTitle(b.entry.gameKey)} seansını plandan kaldır`}><X size={14} /></button>
@@ -122,7 +123,7 @@ export function WeeklyPlanScreen({ now, clients, plans, weekCapacity, onAddEntry
 
       {flat.length > 0 && (
         <p className="hint flex flex-wrap gap-x-5 gap-y-1 mt-6">
-          {balance.map((b) => <span key={b.key} className="inline-flex items-center gap-2"><i className="w-2 h-2 rounded-full" style={{ background: b.color }} aria-hidden="true" />{b.label}</span>)}
+          {balance.map((b) => <span key={b.key} className="inline-flex items-center gap-2"><i className="w-2 h-2 rounded-full" style={{ background: domainTone(b.key) }} aria-hidden="true" />{b.label}</span>)}
         </p>
       )}
 

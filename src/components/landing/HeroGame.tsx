@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import type { GlyphName } from "@/components/game/glyphs";
+import { SYMBOL_LIBRARY } from "@/lib/game-constants";
 import { useTheme } from "@/components/ThemeProvider";
 import { useReducedMotionSafe } from "@/components/motion/Reveal";
 import { BlockField, type FieldHandle } from "./BlockField";
@@ -10,10 +11,7 @@ import { BlockField, type FieldHandle } from "./BlockField";
 type Phase = "show" | "input" | "right" | "wrong";
 
 /* Renkler uygulamadaki tahtanın simge renkleri. */
-const TILES: readonly { name: GlyphName; ink: string }[] = [
-  { name: "Bulut", ink: "#4a86ff" }, { name: "Damla", ink: "#17b9dc" }, { name: "Şimşek", ink: "#ffb01f" },
-  { name: "Halka", ink: "#8b63ff" }, { name: "Yıldız", ink: "#ff5f86" }, { name: "Dalga", ink: "#14bf8a" },
-];
+const TILES = SYMBOL_LIBRARY.slice(0, 6).map((s) => ({ name: s.label as GlyphName, ink: s.accent }));
 const N = TILES.length;
 /** Notta gösterilen son dokunuş sayısı. */
 const BARS = 14;

@@ -13,6 +13,7 @@ import { GrowthCurve } from "@/components/shared/GrowthCurve";
 import type { ClientGoal, ClientProfile, PlatformGameKey, RecentSessionEntry } from "@/lib/platform-data";
 import { gameTitle, INDEPENDENCE_STEPS, metricsFor } from "@/lib/deniz-derive";
 import { normalizeScore } from "@/lib/game-constants";
+import { GameBadge } from "@/components/game/GameBadge";
 import { Dialog, EmptyState, Menu, MeterBar, ScreenHeader } from "./primitives";
 
 type SectionKey = "summary" | "curve" | "games" | "goals" | "family" | "raw";
@@ -130,7 +131,7 @@ export function ProgressReportScreen({ client, clients, onSelectClient, sessions
                   <h3>Oyunlara Göre</h3>
                   <table>
                     <thead><tr><th>Oyun</th><th>Seans</th><th>Ortalama</th><th>Eğilim</th></tr></thead>
-                    <tbody>{perGame.map((g) => <tr key={g.key}><td>{gameTitle(g.key)}</td><td className="num">{g.n}</td><td className="num">{g.avg}</td><td>{g.trend}</td></tr>)}</tbody>
+                    <tbody>{perGame.map((g) => <tr key={g.key}><td><span className="flex items-center gap-3"><GameBadge game={g.key} size={30} />{gameTitle(g.key)}</span></td><td className="num">{g.n}</td><td className="num"><span className="inline-flex items-center gap-2.5"><span className="block w-14 max-sm:hidden"><MeterBar pct={g.avg} /></span>{g.avg}</span></td><td>{g.trend}</td></tr>)}</tbody>
                   </table>
                 </section>
               )}

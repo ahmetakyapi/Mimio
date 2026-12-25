@@ -23,7 +23,9 @@ import {
   startOfWeek,
   type AgendaItem,
 } from "@/lib/deniz-derive";
-import { ScreenHeader, Section } from "./primitives";
+import { GameBadge } from "@/components/game/GameBadge";
+import { WeekBlocks } from "./WeekBlocks";
+import { Avatar, ScreenHeader, Section } from "./primitives";
 
 interface Props {
   readonly now: Date;
@@ -61,6 +63,8 @@ export function TodayScreen({ now, therapistFirstName, clients, sessions, plans,
       />
       <Stage first={clients.length === 0} onAddClient={onAddClient} next={next} anyDone={agenda.some((a) => a.status === "done")} onStart={onStartSession} onOpenClient={onOpenClient} onNavigate={onNavigate} />
 
+      {clients.length > 0 && <WeekBlocks now={now} plans={plans} sessions={sessions} clients={clients} onOpen={() => onNavigate("weekly-plan")} />}
+
       {clients.length > 0 && <div className="grid gap-x-14 gap-y-9 mt-9 lg:mt-11 lg:grid-cols-[1.35fr_1fr]">
         <Section
           title="Günün Akışı"
@@ -74,6 +78,7 @@ export function TodayScreen({ now, therapistFirstName, clients, sessions, plans,
                 <li key={a.key} className="row" data-click>
                   <button type="button" className="row-hit" onClick={() => onOpenClient(a.clientId)} aria-label={`${a.clientName} dosyasını aç`} />
                   <span className="num w-11 shrink-0 text-[13.5px]" style={{ color: a.status === "done" ? "var(--color-text-muted)" : "var(--color-text-strong)" }}>{a.time ?? "Saatsiz"}</span>
+                  <GameBadge game={a.gameKey} />
                   <span className="row-main">
                     <strong>{a.clientName}</strong>
                     <small>{gameTitle(a.gameKey)}</small>
@@ -104,6 +109,7 @@ export function TodayScreen({ now, therapistFirstName, clients, sessions, plans,
                 return (
                   <li key={a.id}>
                     <button type="button" className="row" onClick={() => (client ? onOpenClient(client.id) : onNavigate("weekly-plan"))}>
+                      {client && <Avatar name={client.displayName} size={34} />}
                       <span className="flex-1 min-w-0 leading-[1.5]">
                         {splitEmphasis(a.text).map((p, i) => (p.strong ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
                       </span>
@@ -131,7 +137,7 @@ function Stage({ first, onAddClient, next, anyDone, onStart, onOpenClient, onNav
   readonly onNavigate: (v: AppView) => void;
 }) {
   return (
-    <section className="cover-host grid sm:grid-cols-[1.1fr_1fr] rounded-[18px] overflow-hidden bg-(--color-surface)" aria-label="Sıradaki seans">
+    <section className="grid sm:grid-cols-[1.1fr_1fr] rounded-[18px] overflow-hidden bg-(--color-surface)" aria-label="Sıradaki seans">
       <GameCover game={next?.gameKey ?? "memory"} className="max-sm:h-[200px] sm:min-h-[280px]" />
       <div className="flex flex-col justify-center px-6 py-7 lg:px-10">
         {next ? (

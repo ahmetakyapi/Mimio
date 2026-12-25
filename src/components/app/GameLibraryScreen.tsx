@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * Oyunlar: bu danışana hangisi uygun? Kartın tamamı oyunu açar. Yedi oyunun
- * ilki iki göz kaplar, ızgara iki tam satır olur.
+ * Oyunlar: bu danışana hangisi uygun? Kartın tamamı oyunu açar. Yedi kart
+ * eşittir, ikinci satır ortalanır. Alttaki çubuk danışanın ortalamasıdır.
  */
 
 import { useMemo } from "react";
@@ -11,7 +11,7 @@ import type { ClientProfile, PlatformGameKey, RecentSessionEntry } from "@/lib/p
 import { GAME_TABS, normalizeScore } from "@/lib/game-constants";
 import { firstName } from "@/lib/deniz-derive";
 import { GameCover } from "@/components/game/GameCover";
-import { Menu, ScreenHeader } from "./primitives";
+import { MeterBar, Menu, ScreenHeader } from "./primitives";
 
 interface Props {
   readonly clients: readonly ClientProfile[];
@@ -70,12 +70,13 @@ export function GameLibraryScreen({ clients, activeClient, onSelectClient, sessi
       <ul className="games">
         {GAME_TABS.map((g) => (
           <li key={g.key}>
-            <button type="button" className="game-tile cover-host" onClick={() => onStart(g.key as PlatformGameKey)}>
+            <button type="button" className="game-tile" onClick={() => onStart(g.key as PlatformGameKey)}>
               <span className="game-tile-art"><GameCover game={g.key as PlatformGameKey} /></span>
               <span className="game-tile-text">
                 <span className="min-w-0"><strong>{g.title}</strong><small>{g.kicker}</small></span>
                 {averages.has(g.key) && <span className="num" title="Bu danışanın ortalaması">{averages.get(g.key)}</span>}
               </span>
+              {averages.has(g.key) && <span className="block mt-2.5 mx-0.5"><MeterBar pct={averages.get(g.key) ?? 0} /></span>}
             </button>
           </li>
         ))}

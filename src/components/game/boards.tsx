@@ -108,7 +108,7 @@ export function PulseBoard({ active, cursor, onPick }: {
             data-lit={flag(on)}
             data-ripple={flag(on)}
             data-cursor={flag(cursor === i)}
-            style={vars({ "--c": on ? "#4c9bff" : "#33508f" })}
+            style={vars({ "--c": on ? "#4f84f0" : "var(--a-idle)" })}
             aria-label={`${label} düğmesi${on ? ", hedef" : ""}`}
             onClick={() => onPick(i)}
           >

@@ -61,6 +61,22 @@ const SET_PASSWORD = process.argv.includes("--set-password");
  * Silme varsayılan değil: karar veriye sahip olanın.
  */
 const PURGE_LEGACY = process.argv.includes("--purge-legacy");
+/*
+ * `--ekle`: canlı veritabanı için güvenli kip. Yalnız ekler: hiçbir kaydı
+ * silmez, arşivlemez, değiştirmez; hesap ve parola açmaz ya da güncellemez.
+ *   · adı listede olmayan danışan eklenir,
+ *   · var olan danışana yalnız son seansından sonraki günlerin seansı yazılır,
+ *   · hedefi ya da notu olan danışanın hedef ve notlarına dokunulmaz,
+ *   · dolu haftanın planı olduğu gibi kalır.
+ * Vercel derlemesi bunu bir kez koşar: `demo_seed_runs` tablosundaki kayıt
+ * ikinci çalıştırmayı durdurur, uygulamada silinen veri geri gelmez.
+ */
+const ADD_ONLY = process.argv.includes("--ekle");
+const RUN_KEY = "ahmetakyapi-2026-12";
+if (ADD_ONLY && (RESET || SET_PASSWORD || PURGE_LEGACY)) {
+  console.error("✗  --ekle yalnız ekler; --reset, --set-password ve --purge-legacy ile birlikte kullanılamaz.");
+  process.exit(1);
+}
 
 /* ── Sabitler ── */
 
@@ -334,6 +350,15 @@ function scoreCurve(client, i, total, rand) {
 
 console.log("⏳  Demo verisi hazırlanıyor…");
 
+if (ADD_ONLY) {
+  await sql.query("CREATE TABLE IF NOT EXISTS demo_seed_runs (key TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  const [ran] = await sql.query("SELECT key FROM demo_seed_runs WHERE key = $1", [RUN_KEY]);
+  if (ran) {
+    console.log("   • örnek veri daha önce eklenmiş, dokunulmadı");
+    process.exit(0);
+  }
+}
+
 await sql.query("CREATE EXTENSION IF NOT EXISTS pgcrypto");
 
 /* 1 — Terapist */
@@ -347,7 +372,13 @@ let [therapist] = await sql.query(
 );
 const therapistExisted = Boolean(therapist);
 
-if (!therapist) {
+if (ADD_ONLY && !therapist) {
+  console.log(`   • ${THERAPIST.username} hesabı yok, örnek veri eklenmedi`);
+  process.exit(0);
+}
+if (ADD_ONLY) {
+  console.log("   • yalnız ekleme kipi: hesap bilgileri değişmez");
+} else if (!therapist) {
   [therapist] = await sql.query(
     `INSERT INTO therapist_profiles (display_name, clinic_name, specialty, username, password_hash)
      VALUES ($1, $2, $3, $4, crypt($5, gen_salt('bf', 8)))
@@ -385,7 +416,9 @@ const [existingDemo] = await sql.query(
   "SELECT id::text FROM therapist_profiles WHERE username = $1 LIMIT 1",
   [DEMO_THERAPIST.username],
 );
-if (!existingDemo) {
+if (ADD_ONLY) {
+  /* hesap açılmaz */
+} else if (!existingDemo) {
   await sql.query(
     `INSERT INTO therapist_profiles (display_name, clinic_name, specialty, username, password_hash)
      VALUES ($1, $2, $3, $4, crypt($5, gen_salt('bf', 8)))`,
@@ -402,7 +435,7 @@ const existingClients = await sql.query(
   [CLIENTS.map((c) => c.displayName)],
 );
 const oldIds = existingClients.map((r) => r.id);
-if (oldIds.length) {
+if (oldIds.length && !ADD_ONLY) {
   await sql.query("DELETE FROM session_runs WHERE client_id = ANY($1)", [oldIds]);
   await sql.query("DELETE FROM client_notes  WHERE client_id = ANY($1)", [oldIds]);
   await sql.query("DELETE FROM client_goals  WHERE client_id = ANY($1)", [oldIds]);
@@ -420,7 +453,7 @@ const strays = await sql.query(
   "SELECT id::text, display_name FROM client_profiles WHERE archived_at IS NULL AND NOT (display_name = ANY($1))",
   [CLIENTS.map((c) => c.displayName)],
 );
-if (strays.length) {
+if (strays.length && !ADD_ONLY) {
   await sql.query(
     "UPDATE client_profiles SET archived_at = NOW() WHERE id = ANY($1)",
     [strays.map((r) => r.id)],
@@ -460,7 +493,33 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
   const c = CLIENTS[ci];
   const rand = rng(1000 + ci * 977);
 
-  const [row] = await sql.query(
+  /* Ekleme kipi: aynı adlı danışan varsa o kullanılır. Örnek veriyle
+     kurulmamışsa ya da arşivdeyse gerçek kayıt sayılır, atlanır. */
+  let since = null;
+  let has = { goals: 0, notes: 0 };
+  let row;
+  if (ADD_ONLY) {
+    const [old] = await sql.query(
+      `SELECT c.id::text, c.archived_at,
+         (SELECT MAX(played_at) FROM session_runs s WHERE s.client_id = c.id) AS last,
+         (SELECT COUNT(*)::int FROM session_runs s WHERE s.client_id = c.id AND s.source = 'seed') AS seeded,
+         (SELECT COUNT(*)::int FROM client_goals g WHERE g.client_id = c.id) AS goals,
+         (SELECT COUNT(*)::int FROM client_notes n WHERE n.client_id = c.id) AS notes
+       FROM client_profiles c WHERE c.display_name = $1 ORDER BY c.archived_at NULLS FIRST LIMIT 1`,
+      [c.displayName],
+    );
+    if (old && (old.archived_at || !old.seeded)) {
+      console.log(`   • ${c.displayName}: var olan kayıt, atlandı`);
+      continue;
+    }
+    if (old) {
+      row = { id: old.id };
+      since = new Date(new Date(old.last).getTime() + DAY);
+      has = old;
+    }
+  }
+
+  if (!row) [row] = await sql.query(
     `INSERT INTO client_profiles (display_name, age_group, primary_goal, support_level, difficulty_level, tags, birth_date)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id::text`,
     [c.displayName, c.ageGroup, c.primaryGoal, c.supportLevel, c.difficultyLevel, c.tags, c.birthDate],
@@ -490,6 +549,8 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
     const pool = SESSION_NOTES[band];
     const sessionNote = rand() < 0.34 ? pool[Math.floor(rand() * pool.length)] : null;
 
+    /* Var olan seansın gününe ve öncesine yazılmaz. */
+    if (since && playedAt < since) { sessionDates.push(playedAt); continue; }
     await sql.query(
       `INSERT INTO session_runs
         (therapist_id, therapist_name, client_id, client_name, game_key, game_label, score, source, played_at, duration_seconds, session_note, metadata)
@@ -506,7 +567,7 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
     sessionCount += 1;
   }
 
-  for (let gi = 0; gi < c.goals.length; gi += 1) {
+  for (let gi = 0; gi < c.goals.length && !has.goals; gi += 1) {
     const g = c.goals[gi];
     await sql.query(
       `INSERT INTO client_goals (client_id, therapist_id, title, description, target_value, current_value, deadline)
@@ -523,7 +584,7 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
    * arayla): Seans Notları ekranı notu aynı güne düşen seansın skoru ve
    * oyunuyla eşleştiriyor — havada duran tarihlerle o bağ hiç kurulmuyordu.
    */
-  for (let ni = 0; ni < c.notes.length; ni += 1) {
+  for (let ni = 0; ni < c.notes.length && !has.notes; ni += 1) {
     const sessionIdx = Math.max(0, sessionDates.length - 1 - ni * 3);
     const d = new Date(sessionDates[sessionIdx].getTime() + 30 * 60000);
     const n = c.notes[ni];
@@ -543,7 +604,7 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
    * değiştirici boş bir durumu açıyordu. Her danışana bir serbest not:
    * SOAP'a sığmayan, aile görüşmesi / kurum yazışması gibi kayıtlar.
    */
-  if (c.freeNote && sessionDates.length > 1) {
+  if (c.freeNote && !has.notes && sessionDates.length > 1) {
     const fd = new Date(sessionDates[Math.floor(sessionDates.length / 2)].getTime() + 90 * 60000);
     await sql.query(
       `INSERT INTO client_notes (client_id, therapist_id, date, content, note_mode, soap_content, created_at)
@@ -629,7 +690,7 @@ for (const { offset, drop } of WEEK_PLAN) {
     await sql.query(
       `INSERT INTO weekly_plans (client_id, therapist_id, week_start_date, days, updated_at)
        VALUES ($1,$2,$3,$4::jsonb,NOW())
-       ON CONFLICT (client_id, week_start_date) DO UPDATE SET days = EXCLUDED.days, updated_at = NOW()`,
+       ON CONFLICT (client_id, week_start_date) ${ADD_ONLY ? "DO NOTHING" : "DO UPDATE SET days = EXCLUDED.days, updated_at = NOW()"}`,
       [clientId, therapistId, isoDate(ws), JSON.stringify(days)],
     );
   }
@@ -637,6 +698,12 @@ for (const { offset, drop } of WEEK_PLAN) {
 }
 
 console.log(`   • ${weekCount} haftaya ${blockCount} seans bloğu planlandı (${isoDate(new Date(weekStart.getTime() - 21 * DAY))} → ${isoDate(new Date(weekStart.getTime() + 7 * DAY))})`);
+
+if (ADD_ONLY) {
+  await sql.query("INSERT INTO demo_seed_runs (key) VALUES ($1) ON CONFLICT DO NOTHING", [RUN_KEY]);
+  console.log("\n🎉  Örnek veri eklendi, var olan hiçbir kayıt değişmedi.");
+  process.exit(0);
+}
 
 console.log("\n🎉  Demo verisi hazır.");
 if (therapistExisted) {

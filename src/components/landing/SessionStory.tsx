@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { GameCover, type SceneKey } from "../game/GameCover";
 import { useTheme } from "../ThemeProvider";
 
 const STEPS = [
-  { img: "games", title: "Danışana Uygun Oyunu Seçin", body: "Kitaplık, danışanın her oyundaki geçmişini ve hangi zorlukla başlamanın uygun olacağını gösterir." },
-  { img: "play", title: "Danışan Oynasın, Siz Gözleyin", body: "Oyun ekranında yalnız tahta ve kısa bir yönerge var. Doğruluk, tepki süresi ve verdiğiniz ipuçları yan panelde birikir." },
-  { img: "outcome", title: "Sonucu Birlikte Okuyun", body: "Yıldızlar danışana, sayılar size. Danışan seansın nasıl geçtiğini beş yüzden birini seçerek söyler." },
-  { img: "summary", title: "Gelişimi Raporlayın", body: "Seanslar danışan dosyasında birikir. Dönem raporunu yazdırabilir ya da aileyle paylaşabilirsiniz." },
-] as const;
+  { img: "games", scene: "pick", title: "Danışana Uygun Oyunu Seçin", body: "Kitaplık, danışanın her oyundaki geçmişini ve hangi zorlukla başlamanın uygun olacağını gösterir." },
+  { img: "play", scene: "memory", title: "Danışan Oynasın, Siz Gözleyin", body: "Oyun ekranında yalnız tahta ve kısa bir yönerge var. Doğruluk, tepki süresi ve verdiğiniz ipuçları yan panelde birikir." },
+  { img: "outcome", scene: "stars", title: "Sonucu Birlikte Okuyun", body: "Yıldızlar danışana, sayılar size. Danışan seansın nasıl geçtiğini beş yüzden birini seçerek söyler." },
+  { img: "summary", scene: "growth", title: "Gelişimi Raporlayın", body: "Seanslar danışan dosyasında birikir. Dönem raporunu yazdırabilir ya da aileyle paylaşabilirsiniz." },
+] as const satisfies readonly { img: string; scene: SceneKey; title: string; body: string }[];
 
 function Shot({ name, title }: { readonly name: string; readonly title: string }) {
   const { theme } = useTheme();
@@ -24,8 +25,9 @@ function Shot({ name, title }: { readonly name: string; readonly title: string }
   );
 }
 
-/** Bir seansın dört adımı. Masaüstünde ekran sabit durur, metin ilerledikçe
- *  değişir; telefonda her adım kendi görüntüsünü taşır. */
+/** Bir seansın dört adımı. Masaüstünde sağdaki ekran sabit durur, soldaki kart
+ *  onunla aynı boydadır ve tam hizasına gelince ekran değişir. Telefonda her
+ *  adım kendi görüntüsünü taşır. */
 export function SessionStory() {
   const [active, setActive] = useState(0);
   const items = useRef<(HTMLLIElement | null)[]>([]);
@@ -42,12 +44,15 @@ export function SessionStory() {
   }, []);
 
   return (
-    <div className="lp-story">
+    <div className="lp-story-box"><div className="lp-story">
       <ol>
         {STEPS.map((s, i) => (
           <li key={s.img} data-i={i} data-on={active === i || undefined} ref={(el) => { items.current[i] = el; }}>
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
+            <div className="lp-step">
+              <GameCover game={s.scene} className="lp-step-art" />
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+            </div>
             <div className="lp-story-inline"><Shot name={s.img} title={s.title} /></div>
           </li>
         ))}
@@ -59,6 +64,6 @@ export function SessionStory() {
           ))}
         </div>
       </div>
-    </div>
+    </div></div>
   );
 }

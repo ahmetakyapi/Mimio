@@ -11,8 +11,13 @@ import { Plus } from "lucide-react";
 import { GAME_THERAPY_MAPPINGS, THERAPY_DOMAINS, type TherapyActivity, type TherapyDomainKey } from "@/lib/therapy-program-data";
 import { gameTitle, titleTR } from "@/lib/deniz-derive";
 import type { PlatformGameKey } from "@/lib/platform-data";
+import { GameCover } from "@/components/game/GameCover";
+import { GameBadge } from "@/components/game/GameBadge";
 import { Dialog, EmptyState, ScreenHeader, SearchField } from "./primitives";
 
+const gamesOf = (domain: TherapyDomainKey) => GAME_THERAPY_MAPPINGS.filter((g) => g.suitableDomains.includes(domain)).slice(0, 3).map((g) => g.gameKey as PlatformGameKey);
+/* Aynı alandaki satırlar tek kapağa yığılmasın: aktivite, alanın oyunlarından birini alır. */
+const faceOf = (a: Row) => { const g = gamesOf(a.domainKey); return g[Array.from(a.id).reduce((n, ch) => n + ch.charCodeAt(0), 0) % Math.max(1, g.length)] ?? "memory"; };
 type Row = TherapyActivity & { readonly domainKey: TherapyDomainKey };
 const ALL: readonly Row[] = THERAPY_DOMAINS.flatMap((d) => d.activities.map((a) => ({ ...a, domainKey: d.key })));
 
@@ -56,13 +61,15 @@ export function ActivityLibraryScreen({ onAddToPlan }: { readonly onAddToPlan: (
             {rows.map((a) => (
               <li key={a.id}>
                 <button type="button" className="row" data-on={a.id === selected.id || undefined} onClick={() => { setSelectedId(a.id); if (window.innerWidth < 1024) setSheet(true); }}>
+                  <GameBadge game={faceOf(a)} />
                   <span className="row-main"><strong>{titleTR(a.label)}</strong><small>{a.subSkill}</small></span>
                   <span className="num hint">{a.sessionMinutes} dk</span>
                 </button>
               </li>
             ))}
           </ul>
-          <aside className="max-lg:hidden sticky top-10">
+          <aside key={selected.id} className="max-lg:hidden sticky top-10 swap">
+            <div className="note-art"><GameCover game={faceOf(selected)} /></div>
             <h2 className="m-0 mb-3 text-[20px] leading-tight text-(--color-text-strong)">{titleTR(selected.label)}</h2>
             <Detail a={selected} />
             <button type="button" className="btn btn-primary mt-6" onClick={() => onAddToPlan(selected)}><Plus size={16} />Plana Ekle</button>
@@ -79,7 +86,7 @@ export function ActivityLibraryScreen({ onAddToPlan }: { readonly onAddToPlan: (
 }
 
 function Detail({ a }: { readonly a: Row }) {
-  const games = GAME_THERAPY_MAPPINGS.filter((g) => g.suitableDomains.includes(a.domainKey)).slice(0, 3).map((g) => gameTitle(g.gameKey as PlatformGameKey));
+  const games = gamesOf(a.domainKey).map(gameTitle);
   return (
     <>
       <p className="m-0 text-[14.5px] leading-[1.6]">{a.description}</p>

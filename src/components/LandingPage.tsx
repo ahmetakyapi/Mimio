@@ -7,7 +7,7 @@ import { Menu, Moon, Plus, Sun, X } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { HeroGame } from "./landing/HeroGame";
 import { SessionStory } from "./landing/SessionStory";
-import { CtaBlocks } from "./landing/CtaBlocks";
+import { BlockFloor } from "./blocks/BlockFloor";
 import { BrandLockup } from "./brand/BlockMark";
 import { GameCover } from "./game/GameCover";
 import { GAME_TABS } from "@/lib/game-constants";
@@ -49,9 +49,6 @@ const GAME_LINES: Record<string, string> = {
   scan: "Aranan simgeyi kalabalığın içinde bulma.",
   logic: "Satır ve sütunun kuralını bulup boş kareyi tamamlama.",
 };
-
-/* Kahraman Sıra Hafızası'nı oynatıyor; listenin büyük karesi başka oyunun. */
-const GAMES = [...GAME_TABS].sort((a, b) => Number(b.key === "scan") - Number(a.key === "scan"));
 
 const EVIDENCE = [
   { game: "memory", title: "Corsi Blok Görevi", source: "Corsi, 1972", body: "Kişinin sırasıyla hatırlayabildiği en uzun blok dizisi, görsel ve uzamsal kısa süreli belleği gösterir. Sıra Hafızası bu uzunluğu kaydeder." },
@@ -237,8 +234,8 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               Her oyun tek bir beceriye odaklanır, üç zorlukta oynanır ve bir cümleyle anlatılır.
             </Heading>
             <ul className="lp-games">
-              {GAMES.map((g) => (
-                <li key={g.key} className="cover-host">
+              {GAME_TABS.map((g) => (
+                <li key={g.key}>
                   <GameCover game={g.key as PlatformGameKey} className="lp-cover" />
                   <h3>{g.title}</h3>
                   <p>{GAME_LINES[g.key]}</p>
@@ -271,17 +268,15 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
 
         {/* ── Dayanaklar ── */}
         <section id="evidence" className="lp-section lp-tint">
-          <div className="lp-shell lp-split">
+          <div className="lp-shell">
             <Heading title="Araştırmadan Oyuna">Oyunlar, psikolojide uzun süredir kullanılan görevlerden esinlenir. Mimio tanı koymaz ve standart testlerin yerine geçmez.</Heading>
             <ul className="lp-evidence">
               {EVIDENCE.map((e) => (
-                <li key={e.title} className="cover-host">
-                  <GameCover game={e.game} className="lp-thumb" />
-                  <div>
-                    <h3>{e.title}</h3>
-                    <cite>{e.source}</cite>
-                    <p>{e.body}</p>
-                  </div>
+                <li key={e.title}>
+                  <GameCover game={e.game} className="lp-cover" />
+                  <h3>{e.title}</h3>
+                  <cite>{e.source}</cite>
+                  <p>{e.body}</p>
                 </li>
               ))}
             </ul>
@@ -305,13 +300,13 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
 
         {/* ── Kapanış ── */}
         <section id="cta" className="lp-cta">
-          <CtaBlocks />
+          <BlockFloor className="lp-cta-floor" />
           <div className="lp-shell">
             <h2><MaskLines lines={["İlk Seansınızı", "Bugün Kurun"]} /></h2>
             <p>Hesabınızı açın, bir danışan ekleyin ve oyunu başlatın.</p>
             <div className="lp-actions">
-              <button type="button" onClick={onRegister} className="lp-btn lp-btn-light">Ücretsiz Başlayın</button>
-              <button type="button" onClick={onLogin} className="lp-btn lp-btn-line">Giriş Yap</button>
+              <button type="button" onClick={onRegister} className="btn-signature lp-btn">Ücretsiz Başlayın</button>
+              <button type="button" onClick={onLogin} className="lp-btn lp-btn-quiet">Giriş Yap</button>
             </div>
           </div>
         </section>

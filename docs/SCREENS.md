@@ -9,7 +9,7 @@ kolaylaştırmadığına bakılır.
 |---|---|---|---|---|---|---|
 | Tanıtım | İlk kez gelen terapist | Ürünün ne yaptığını oynayarak anlamak | Dev başlık, altında imlece ve dokunuşa tepki veren blok zemini, ortasında oynanan tahta, yanında kendini yazan not; ardından tek konulu bölümler | Ücretsiz Başlayın | Kayıt | Hareket azaltmada zemin durur, oyun yine oynanır |
 | Giriş ve Kayıt | Terapist | Hesaba girmek | Solda form, sağda oyun çizimi | Giriş Yap / Hesabı Oluştur | Bugün | Hata alanın altında, şifre yardımı |
-| Bugün | Günün başındaki terapist | Sıradaki seansı başlatmak | Tek öne çıkan seans, altında günün akışı ve istisnalar | Seansı Başlat | Canlı seans | Danışan yok, bugün seans yok |
+| Bugün | Günün başındaki terapist | Sıradaki seansı başlatmak | Tek öne çıkan seans, haftanın blok kuleleri, günün akışı ve istisnalar | Seansı Başlat | Canlı seans | Danışan yok, bugün seans yok |
 | Danışanlar | Terapist | Kişiyi bulmak | Tablo; telefonda satır listesi | Yeni Danışan | Danışan dosyası | Boş liste, eşleşme yok |
 | Danışan Dosyası | Seansa hazırlanan terapist | Gidişatı görmek | Üç sekme, yanda hedef ve profil | Seansı Başlat | Canlı seans | Seans yok, hedef yok |
 | Haftalık Plan | Haftayı kuran terapist | Seansları güne yerleştirmek | Yedi sütun; telefonda gün listesi | Seans Planla | Bugün | Boş hafta |
@@ -28,3 +28,9 @@ kolaylaştırmadığına bakılır.
 - Az kullanılan eylemler başlıktaki "…" menüsündedir.
 - Telefonda gezinme alttaki beş sekmededir; "Daha" kalan ekranları açar.
 - Seans sırasında kenar çubuğu ve bildirimler görünmez.
+
+## Görsel Dil
+
+- Tanıtım, kapaklar ve oyun tahtası aynı sakin zeminde durur: açık temada soluk mavi, koyu temada kısık lacivert (`--color-field`, `game.css` `--a-*`).
+- Dört blok tonu alanı anlatır: mavi bilişsel, yeşil motor, mor görsel, sarı bellek (`blockTone`). Simge renkleri iki temada da aynıdır.
+- Kapaklar durağan resim değil, oyunun kendisini oynayan izometrik sahnelerdir (`components/blocks/engine.ts`, `GameCover`). Ekran dışında durur, azaltılmış harekette tek kare çizer.

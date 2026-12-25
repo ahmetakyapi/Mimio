@@ -145,7 +145,7 @@ export function GameArena({
   );
 }
 
-const BURST_COLORS = ["#4c86ff", "#ffb629", "#ff6b8a", "#14c08d", "#8b68ff"];
+const BURST_COLORS = ["#4f84f0", "#f0b450", "#ec7d98", "#3bb592", "#8a76ea"];
 
 /** Dokunulan noktadan saçılan küçük bloklar ve kazanılan puan. */
 export function Burst({ x, y, points, accent }: { readonly x: number; readonly y: number; readonly points?: number; readonly accent: string }) {

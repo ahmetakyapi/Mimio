@@ -6,7 +6,7 @@
  * başlık, bölüm, satır, tek dolu düğme.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { MoreHorizontal, Search, X } from "lucide-react";
@@ -52,7 +52,9 @@ export function Section({ title, action, children, className = "" }: {
   );
 }
 
-/* ── Avatar ── tek nötr ton: kimlik addan gelir, renkten değil. */
+/* ── Avatar ── danışanın kendi bloğu: baş harfi ve adından türeyen sakin bir ton. */
+const TONES = ["#4f84f0", "#2f9dbd", "#3a9f82", "#8a76ea", "#d1708a", "#c58a3a"];
+const toneOf = (name: string) => TONES[Array.from(name).reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 9973, 7) % TONES.length];
 export function Avatar({ name, size = 32, className = "" }: {
   readonly name: string;
   readonly size?: number;
@@ -61,8 +63,8 @@ export function Avatar({ name, size = 32, className = "" }: {
   return (
     <span
       aria-hidden="true"
-      className={`grid place-items-center shrink-0 rounded-full font-semibold ${className}`}
-      style={{ width: size, height: size, background: "var(--color-avatar)", color: "var(--color-text-body)", fontSize: Math.max(12, size * 0.38) }}
+      className={`badge ${className}`}
+      style={{ "--c": toneOf(name), width: size, height: size, fontSize: Math.max(12, size * 0.42) } as CSSProperties}
     >
       {(name.trim()[0] ?? "?").toLocaleUpperCase("tr-TR")}
     </span>
@@ -255,7 +257,7 @@ export function Dialog({ title, onClose, children, foot, width = 460, center }: 
 export function MeterBar({ pct, height = 4 }: { readonly pct: number; readonly height?: number }) {
   return (
     <span className="block rounded-full overflow-hidden" style={{ height, background: "var(--color-surface-elevated)" }}>
-      <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: "var(--color-primary)", transition: "width 0.6s var(--ease-out)" }} />
+      <span className="meter-fill block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: "var(--color-primary)", transition: "width 0.6s var(--ease-out)" }} />
     </span>
   );
 }
@@ -270,11 +272,13 @@ export function Sparkline({ series, width = 72, height = 22 }: {
   const max = Math.max(...series);
   const min = Math.min(...series);
   if (max === min) return null;
+  const line = () => series.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" L");
   const x = (i: number) => (i * (width - 6)) / (series.length - 1) + 1;
   const y = (v: number) => height - 4 - ((v - min) / (max - min)) * (height - 8);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="block shrink-0" aria-hidden="true">
-      <path d={`M${series.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" L")}`} fill="none" stroke="var(--color-text-disabled)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`M${line()} L${x(series.length - 1)} ${height} L1 ${height} Z`} fill="var(--color-primary)" opacity={0.08} />
+      <path className="spark" pathLength={1} d={`M${line()}`} fill="none" stroke="var(--color-primary)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={x(series.length - 1)} cy={y(series[series.length - 1])} r={2.5} fill="var(--color-primary)" />
     </svg>
   );

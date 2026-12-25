@@ -1643,6 +1643,11 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
   const activeTab = GAME_TABS.find((tab) => tab.key === activeGame) ?? GAME_TABS[0];
   const therapistOptions = platformOverview.therapists;
   const clientOptions = platformOverview.clients;
+  /* Arşivlenen danışanın planı ve notu kayıtta kalır ama ekranda adsız
+     "Danışan" satırı olarak görünmez; dışa aktarma tam listeyi kullanır. */
+  const activeIds = new Set(clientOptions.map((c) => c.id));
+  const visiblePlans = allWeeklyPlans.filter((p) => activeIds.has(p.clientId));
+  const visibleNotes = allNotes.filter((n) => activeIds.has(n.clientId));
   const activeTherapist = therapistOptions.find((profile) => profile.id === activeTherapistId) ?? therapistOptions[0] ?? null;
   const activeClient = clientOptions.find((profile) => profile.id === activeClientId) ?? clientOptions[0] ?? null;
   // ── Adaptive difficulty derived from active client ──
@@ -1741,7 +1746,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
     if (!prefs.sessionReminder || sessionFullscreen || clientOptions.length === 0) return;
     const check = () => {
       const nowDate = new Date();
-      const agenda = buildAgenda(nowDate, allWeeklyPlans, platformOverview.recentSessions, clientOptions);
+      const agenda = buildAgenda(nowDate, allWeeklyPlans.filter((p) => clientOptions.some((c) => c.id === p.clientId)), platformOverview.recentSessions, clientOptions);
       for (const item of agenda) {
         if (item.status === "done" || !item.time) continue;
         const [h, m] = item.time.split(":").map(Number);
@@ -2012,7 +2017,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
               therapistFirstName={(activeTherapist?.displayName ?? "Terapist").split(" ")[0]}
               clients={clientOptions}
               sessions={platformOverview.recentSessions}
-              plans={allWeeklyPlans}
+              plans={visiblePlans}
               plateauAlert={prefs.plateauAlert}
               onAddClient={() => setShowAddClient(true)}
               onNavigate={setActiveAppView}
@@ -2031,7 +2036,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
               now={now}
               clients={clientOptions}
               sessions={platformOverview.recentSessions}
-              plans={allWeeklyPlans}
+              plans={visiblePlans}
               search={clientSearch}
               onSearchChange={setClientSearch}
               onOpenClient={handleOpenClient}
@@ -2048,7 +2053,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
             <ClientDetailScreen
               client={selectedClient}
               sessions={platformOverview.recentSessions}
-              notes={allNotes}
+              notes={visibleNotes}
               goals={clientGoals}
               onBack={() => setActiveAppView("clients")}
               onNavigate={setActiveAppView}
@@ -2072,7 +2077,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
             <WeeklyPlanScreen
               now={now}
               clients={clientOptions}
-              plans={allWeeklyPlans}
+              plans={visiblePlans}
               weekCapacity={weekCapacity}
               onAddEntry={handlePlanAddEntry}
               onAddEntries={handlePlanAddEntries}
@@ -2103,7 +2108,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
         {activeAppView === "notes" && (
           <div className="page">
             <SessionNotesScreen
-              notes={allNotes}
+              notes={visibleNotes}
               clients={clientOptions}
               sessions={platformOverview.recentSessions}
               onNewNote={() => { if (selectedClient) { setNoteMode("soap"); setShowNoteForm(true); setActiveAppView("client-detail"); } else { showToast("Önce bir danışan seç", "info"); setActiveAppView("clients"); } }}

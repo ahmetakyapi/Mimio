@@ -43,14 +43,14 @@ export const ROUTE_COMMANDS = [
  * simge adıyla eşleşir.
  */
 export const SYMBOL_LIBRARY: readonly SymbolVariant[] = [
-  { label: "Bulut",  accent: "#4c86ff" },
-  { label: "Damla",  accent: "#17c3e6" },
-  { label: "Şimşek", accent: "#ffb629" },
-  { label: "Halka",  accent: "#8b68ff" },
-  { label: "Yıldız", accent: "#ff6b8a" },
-  { label: "Dalga",  accent: "#14c08d" },
-  { label: "Ay",     accent: "#5b6cd9" },
-  { label: "Kare",   accent: "#ff8a3d" },
+  { label: "Bulut",  accent: "#4f84f0" },
+  { label: "Damla",  accent: "#3aaed0" },
+  { label: "Şimşek", accent: "#f0b450" },
+  { label: "Halka",  accent: "#8a76ea" },
+  { label: "Yıldız", accent: "#ec7d98" },
+  { label: "Dalga",  accent: "#3bb592" },
+  { label: "Ay",     accent: "#6577cf" },
+  { label: "Kare",   accent: "#ee9663" },
 ];
 
 // ── Session Set Presets ──
@@ -64,8 +64,8 @@ export const SESSION_SET_PRESETS: readonly SessionSetPreset[] = [
 
 // ── Game Tabs ──
 export const GAME_TABS: readonly GameTab[] = [
-  { key: "memory", category: "memorySkills", title: "Sıra Hafızası", kicker: "Çalışma belleği", blurb: "Bloklar sırayla yanar, danışan aynı sırayı dokunarak tekrarlar. Her doğru turda sıra bir blok uzar.", goals: ["Sıralı hatırlama", "Odak sürdürme", "Görsel izleme"], teaser: "Kısa süreli hatırlama için katmanlı sekans oyunu.", accent: "#ffb629", preview: ["Blokların yanma sırasını izle", "Aynı sırayla dokun", "Her turda bir blok fazlasını hatırla"] },
-  { key: "pairs", category: "memorySkills", title: "Kart Eşle", kicker: "Görsel hatırlama", blurb: "Kapalı kartlar ikişer ikişer açılır, eş simgeler toplanır. Açılan kartın yerini akılda tutmak hamle sayısını düşürür.", goals: ["Kısa süreli hatırlama", "Konum belleği", "Planlı seçim"], teaser: "Kapalı kartlar arasında eş çift bulmaya odaklanan hafıza görevi.", accent: "#ffb629", preview: ["İki kart aç", "Simgelerin yerini aklında tut", "Bütün çiftleri topla"] },
+  { key: "memory", category: "memorySkills", title: "Sıra Hafızası", kicker: "Çalışma belleği", blurb: "Bloklar sırayla yanar, danışan aynı sırayı dokunarak tekrarlar. Her doğru turda sıra bir blok uzar.", goals: ["Sıralı hatırlama", "Odak sürdürme", "Görsel izleme"], teaser: "Kısa süreli hatırlama için katmanlı sekans oyunu.", accent: "#f0b450", preview: ["Blokların yanma sırasını izle", "Aynı sırayla dokun", "Her turda bir blok fazlasını hatırla"] },
+  { key: "pairs", category: "memorySkills", title: "Kart Eşle", kicker: "Görsel hatırlama", blurb: "Kapalı kartlar ikişer ikişer açılır, eş simgeler toplanır. Açılan kartın yerini akılda tutmak hamle sayısını düşürür.", goals: ["Kısa süreli hatırlama", "Konum belleği", "Planlı seçim"], teaser: "Kapalı kartlar arasında eş çift bulmaya odaklanan hafıza görevi.", accent: "#f0b450", preview: ["İki kart aç", "Simgelerin yerini aklında tut", "Bütün çiftleri topla"] },
   { key: "pulse", category: "motorSkills", title: "Mavi Nabız", kicker: "Hedefe dokunma", blurb: "Dokuz düğmeden biri yanar, danışan ona dokunur. Art arda isabet puanı artırır, yanlış dokunuş seriyi sıfırlar.", goals: ["El-göz koordinasyonu", "Hedefleme", "Tepki kalitesi"], teaser: "Ritim ve doğruluğu bir arada tutan dinamik hedef oyunu.", accent: "#1fd3a2", preview: ["Yanan düğmeyi bul", "Sönmeden dokun", "Art arda isabetle seriyi büyüt"] },
   { key: "route", category: "motorSkills", title: "Komut Rotası", kicker: "Motor yanıt", blurb: "Ortadaki blok bir yön gösterir, danışan o yöndeki oka basar. Komut her turda değişir.", goals: ["Motor planlama", "Yön komutu takibi", "Hızlı karar"], teaser: "Dört yönlü pad ile çalışan kontrollü komut oyunu.", accent: "#1fd3a2", preview: ["Ortadaki oka bak", "Aynı yöndeki düğmeye bas", "Rota tamamlanana kadar sürdür"] },
   { key: "difference", category: "visualSkills", title: "Fark Avcısı", kicker: "Görsel ayrım", blurb: "Altı bloktan beşi aynıdır. Danışan farklı olanı bulup dokunur.", goals: ["Görsel ayrım", "Figür-zemin farkı", "Düzenli tarama"], teaser: "Benzer kartlar arasında tek farkı bulmaya odaklanan görev.", accent: "#a78bff", preview: ["Altı bloğa göz gezdir", "Diğerlerine benzemeyeni bul", "Ona dokun ve sonraki tura geç"] },
@@ -171,4 +171,4 @@ export function normalizeScore(gameKey: GameKey, score: number): number {
 
 // ── Logic Game Constants ──
 export const LOGIC_SHAPES: readonly ("circle" | "square" | "triangle" | "diamond")[] = ["circle", "square", "triangle", "diamond"];
-export const LOGIC_COLORS = ["#12a9d1", "#12a87a", "#f09a12", "#4a6dff", "#ec4f78"];
+export const LOGIC_COLORS = ["#2fa6ca", "#3bb592", "#eaa93f", "#5f7fe0", "#ec7d98"];

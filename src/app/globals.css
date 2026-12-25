@@ -63,6 +63,7 @@
   /* ── Surface / Background ── gece denizi */
   --color-paper: #15181c;
   --color-avatar: #2a2f37;
+  --color-field: #192138;
   --color-pop: #1c2026;
   --color-primary-fill: #3b66e0;
   --color-page-bg: #0d0f12;
@@ -259,6 +260,7 @@ html[data-theme='light'] {
   /* Surface — sığ su; kartlar cam */
   --color-paper: #ffffff;
   --color-avatar: #e9ebee;
+  --color-field: #d3defc;
   --color-pop: #ffffff;
   --color-primary-fill: #2b62f5;
   --color-page-bg: #f3f4f6;
@@ -360,6 +362,7 @@ html[data-theme='high-contrast'] {
 
   --color-paper: #000000;
   --color-avatar: #2b2b00;
+  --color-field: #0a1230;
   --color-pop: #000000;
   --color-primary-fill: #ffff00;
   --color-page-bg: #000000;
@@ -704,10 +707,6 @@ html[data-theme='high-contrast'] .btn-signature {
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
-  /* Geçiş perdesi ve kapanış paneli temadan bağımsız koyu. Açılış
-     ("Bloklar") ise temayı izler: ilk an sayfanın kendi zemininde geçer. */
-  --ink-deep: #050b16;
-  --ink-raise: #0b1730;
 }
 
 /* ── Lenis ──
@@ -951,11 +950,10 @@ html[data-intro="skip"] .intro { display: none; }
   height: 100%;
   /* Sütunlar arasında kılcal aralık kalmasın (alt piksel yuvarlama). */
   margin-inline: -0.5px;
-  background: var(--ink-deep);
+  background: var(--color-field);
   will-change: transform;
 }
-.curtain-col:nth-child(odd) { background: var(--ink-raise); }
-.curtain-col:first-child { background: var(--gradient-signature); }
+.curtain-col:nth-child(odd) { background: color-mix(in srgb, var(--color-field) 90%, var(--color-primary)); }
 .curtain-label {
   position: absolute;
   inset: 0;
@@ -963,7 +961,7 @@ html[data-intro="skip"] .intro { display: none; }
   align-items: center;
   justify-content: center;
   gap: 0.875rem;
-  color: #eaf2ff;
+  color: var(--color-text-strong);
   pointer-events: none;
 }
 .curtain-mark {
@@ -973,7 +971,6 @@ html[data-intro="skip"] .intro { display: none; }
   height: 44px;
   border-radius: 13px;
   background: var(--gradient-signature);
-  box-shadow: 0 10px 30px rgba(77, 125, 255, 0.45);
 }
 .curtain-text {
   font-family: var(--font-display);
@@ -985,7 +982,7 @@ html[data-intro="skip"] .intro { display: none; }
   width: 28px;
   height: 6px;
   background:
-    radial-gradient(circle, #2ad6ef 2.5px, transparent 3px) 0 50% / 10px 6px repeat-x;
+    radial-gradient(circle, var(--color-primary) 2.5px, transparent 3px) 0 50% / 10px 6px repeat-x;
   animation: curtain-dots 0.9s linear infinite;
   opacity: 0.85;
 }
@@ -1016,56 +1013,6 @@ html[data-intro="skip"] .intro { display: none; }
 }
 @keyframes note-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .note-caret { animation: none; } }
-
-/* ── Kapanış paneli: Corsi blok zemini (CtaBlocks.tsx) ── */
-.cta-blocks {
-  --fx: 50%;
-  --fy: 50%;
-  position: absolute;
-  inset: clamp(1rem, 3vw, 2.5rem);
-  z-index: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: clamp(6px, 0.9vw, 14px);
-  align-content: center;
-}
-.cta-block {
-  aspect-ratio: 1;
-  border-radius: clamp(6px, 0.8vw, 12px);
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.045);
-  transition: background-color 0.5s var(--ease-out), border-color 0.5s var(--ease-out), transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
-}
-.cta-block[data-trail] {
-  background: rgba(77, 125, 255, 0.12);
-  border-color: rgba(107, 147, 255, 0.28);
-}
-.cta-block[data-lit] {
-  background: rgba(42, 214, 239, 0.55);
-  border-color: rgba(143, 233, 247, 0.8);
-  box-shadow: 0 0 40px rgba(42, 214, 239, 0.45);
-  transform: scale(1.04);
-  transition-duration: 0.16s;
-}
-/* İmleç feneri: kenar çizgileri imlecin çevresinde belirginleşir. */
-@media (hover: hover) and (pointer: fine) {
-  .cta-blocks::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(260px circle at var(--fx) var(--fy), rgba(143, 176, 255, 0.10), transparent 70%);
-  }
-}
-@media (max-width: 767px) {
-  .cta-blocks { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .cta-block:nth-child(n + 43) { display: none; }
-}
-html[data-theme='high-contrast'] .cta-blocks { display: none; }
-@media (max-width: 767px) {
-  /* Dar ekranda dizi düğmelerin arkasına da düşebiliyor: ışık kısılır. */
-  .cta-block[data-lit] { background: rgba(42, 214, 239, 0.28); box-shadow: none; }
-}
 
 /* ── Kahraman girişi: tahta oturur, bloklar tek tek üstüne düşer ──
    `translate`/`scale` bireysel özellikleri `transform`la birleşir; bu

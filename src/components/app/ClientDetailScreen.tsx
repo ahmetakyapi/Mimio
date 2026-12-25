@@ -11,7 +11,8 @@ import type { AppView, ClientGoal, ClientProfile, PlatformGameKey, RecentSession
 import { gameTitle, INDEPENDENCE_STEPS, metricsFor, shortDate, titleTR } from "@/lib/deniz-derive";
 import { GAME_SCORE_SCALE, normalizeScore } from "@/lib/game-constants";
 import { GrowthCurve } from "@/components/shared/GrowthCurve";
-import { EmptyState, Menu, MeterBar, ScreenHeader, Section, SegmentedControl, Tabs } from "./primitives";
+import { GameBadge } from "@/components/game/GameBadge";
+import { Avatar, EmptyState, Menu, MeterBar, ScreenHeader, Section, SegmentedControl, Tabs } from "./primitives";
 
 const TARGET = 85;
 const pctOf = (s: RecentSessionEntry) => Math.round(normalizeScore(s.gameKey, s.score) * 100);
@@ -53,7 +54,7 @@ export function ClientDetailScreen({ client, sessions, notes, goals, onBack, onN
     <>
       <button type="button" className="btn btn-plain -ml-2.5 -mt-2 mb-2 text-(--color-text-soft)" onClick={onBack}><ChevronLeft size={16} />Danışanlar</button>
       <ScreenHeader
-        title={client.displayName}
+        title={<span className="flex items-center gap-3.5"><Avatar name={client.displayName} size={44} className="max-sm:hidden!" />{client.displayName}</span>}
         sub={facts.charAt(0).toLocaleUpperCase("tr-TR") + facts.slice(1)}
         actions={
           <>
@@ -157,8 +158,8 @@ function SessionRows({ sessions }: { readonly sessions: readonly RecentSessionEn
         const pct = pctOf(s);
         return (
           <li key={s.id} className="row">
-            <span className="num w-14 shrink-0 text-(--color-text-soft) text-[13.5px]">{shortDate(new Date(s.playedAt))}</span>
-            <span className="row-main"><strong>{gameTitle(s.gameKey)}</strong></span>
+            <GameBadge game={s.gameKey} />
+            <span className="row-main"><strong>{gameTitle(s.gameKey)}</strong><small className="num">{shortDate(new Date(s.playedAt))}</small></span>
             <span className="num hint max-sm:hidden">{s.score} {(GAME_SCORE_SCALE[s.gameKey]?.unit ?? "puan").toLocaleLowerCase("tr-TR")}</span>
             <span className="num strong w-9 text-right" style={pct >= TARGET ? { color: "var(--color-accent-green)" } : undefined} title="100 üzerinden skor">{pct}</span>
           </li>
@@ -175,9 +176,10 @@ function ByGame({ sessions }: { readonly sessions: readonly RecentSessionEntry[]
   return (
     <ul className="list-none m-0 p-0 grid gap-1">
       {rows.map((r) => (
-        <li key={r.key} className="grid grid-cols-[minmax(110px,150px)_1fr_30px] items-center gap-4 min-h-9 text-[14px]">
+        <li key={r.key} className="grid grid-cols-[34px_minmax(100px,140px)_1fr_30px] items-center gap-3 min-h-12 text-[14px]">
+          <GameBadge game={r.key} />
           <span className="strong clip" title={`${r.n} seans`}>{gameTitle(r.key)}</span>
-          <span className="block h-1.5 rounded-full bg-(--color-surface-elevated)"><span className="block h-full rounded-full" style={{ width: `${r.avg}%`, background: "var(--color-primary)" }} /></span>
+          <MeterBar pct={r.avg} height={8} />
           <span className="num text-right strong">{r.avg}</span>
         </li>
       ))}
