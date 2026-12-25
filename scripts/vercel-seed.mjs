@@ -6,6 +6,8 @@
 import { spawnSync } from "node:child_process";
 
 if (process.env.VERCEL_ENV === "production") {
-  const run = spawnSync(process.execPath, ["scripts/seed-demo.mjs", "--ekle"], { stdio: "inherit" });
-  if (run.status !== 0) console.warn("⚠  Örnek veri eklenemedi, yayın sürüyor.");
+  for (const account of [[], ["--hesap=demo"]]) {
+    const run = spawnSync(process.execPath, ["scripts/seed-demo.mjs", "--ekle", ...account], { stdio: "inherit" });
+    if (run.status !== 0) console.warn("⚠  Örnek veri eklenemedi, yayın sürüyor.");
+  }
 }

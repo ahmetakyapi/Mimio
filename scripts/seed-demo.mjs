@@ -72,7 +72,13 @@ const PURGE_LEGACY = process.argv.includes("--purge-legacy");
  * ikinci çalıştırmayı durdurur, uygulamada silinen veri geri gelmez.
  */
 const ADD_ONLY = process.argv.includes("--ekle");
-const RUN_KEY = "ahmetakyapi-2026-12";
+/* `--hesap=demo`: örnek veriyi herkese açık demo hesabına yazar. */
+const FOR_DEMO = process.argv.includes("--hesap=demo");
+const RUN_KEY = FOR_DEMO ? "demo-2026-12" : "ahmetakyapi-2026-12";
+if (FOR_DEMO && !ADD_ONLY) {
+  console.error("✗  --hesap=demo yalnız --ekle ile kullanılır.");
+  process.exit(1);
+}
 if (ADD_ONLY && (RESET || SET_PASSWORD || PURGE_LEGACY)) {
   console.error("✗  --ekle yalnız ekler; --reset, --set-password ve --purge-legacy ile birlikte kullanılamaz.");
   process.exit(1);
@@ -80,7 +86,7 @@ if (ADD_ONLY && (RESET || SET_PASSWORD || PURGE_LEGACY)) {
 
 /* ── Sabitler ── */
 
-const THERAPIST = {
+const OWNER = {
   displayName: "Ahmet Akyapı",
   username: "ahmetakyapi",
   password: "mimio2026",
@@ -348,6 +354,8 @@ function scoreCurve(client, i, total, rand) {
 
 /* ── Çalıştır ── */
 
+const THERAPIST = FOR_DEMO ? DEMO_THERAPIST : OWNER;
+
 console.log("⏳  Demo verisi hazırlanıyor…");
 
 if (ADD_ONLY) {
@@ -431,8 +439,8 @@ if (ADD_ONLY) {
 
 /* 2 — Bu terapiste ait eski demo verisini temizle (yeniden çalıştırılabilirlik) */
 const existingClients = await sql.query(
-  "SELECT id::text FROM client_profiles WHERE display_name = ANY($1)",
-  [CLIENTS.map((c) => c.displayName)],
+  "SELECT id::text FROM client_profiles WHERE display_name = ANY($1) AND therapist_id = $2",
+  [CLIENTS.map((c) => c.displayName), therapistId],
 );
 const oldIds = existingClients.map((r) => r.id);
 if (oldIds.length && !ADD_ONLY) {
@@ -450,8 +458,8 @@ if (oldIds.length && !ADD_ONLY) {
    çöp uyarılarla dolduruyordu. Silmiyoruz — arşiv geri alınabilir; gerçek
    bir kayıt yanlışlıkla yakalanırsa arşivden çıkarmak yeterli. */
 const strays = await sql.query(
-  "SELECT id::text, display_name FROM client_profiles WHERE archived_at IS NULL AND NOT (display_name = ANY($1))",
-  [CLIENTS.map((c) => c.displayName)],
+  "SELECT id::text, display_name FROM client_profiles WHERE archived_at IS NULL AND NOT (display_name = ANY($1)) AND therapist_id = $2",
+  [CLIENTS.map((c) => c.displayName), therapistId],
 );
 if (strays.length && !ADD_ONLY) {
   await sql.query(
@@ -465,8 +473,8 @@ if (strays.length && !ADD_ONLY) {
 if (PURGE_LEGACY) {
   const legacy = await sql.query(
     `SELECT id::text, display_name FROM client_profiles
-     WHERE archived_at IS NOT NULL AND display_name <> ALL($1)`,
-    [CLIENTS.map((c) => c.displayName)],
+     WHERE archived_at IS NOT NULL AND display_name <> ALL($1) AND therapist_id = $2`,
+    [CLIENTS.map((c) => c.displayName), therapistId],
   );
   const ids = legacy.map((r) => r.id);
   if (ids.length) {
@@ -505,8 +513,8 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
          (SELECT COUNT(*)::int FROM session_runs s WHERE s.client_id = c.id AND s.source = 'seed') AS seeded,
          (SELECT COUNT(*)::int FROM client_goals g WHERE g.client_id = c.id) AS goals,
          (SELECT COUNT(*)::int FROM client_notes n WHERE n.client_id = c.id) AS notes
-       FROM client_profiles c WHERE c.display_name = $1 ORDER BY c.archived_at NULLS FIRST LIMIT 1`,
-      [c.displayName],
+       FROM client_profiles c WHERE c.display_name = $1 AND c.therapist_id = $2 ORDER BY c.archived_at NULLS FIRST LIMIT 1`,
+      [c.displayName, therapistId],
     );
     if (old && (old.archived_at || !old.seeded)) {
       console.log(`   • ${c.displayName}: var olan kayıt, atlandı`);
@@ -520,9 +528,9 @@ for (let ci = 0; ci < CLIENTS.length; ci += 1) {
   }
 
   if (!row) [row] = await sql.query(
-    `INSERT INTO client_profiles (display_name, age_group, primary_goal, support_level, difficulty_level, tags, birth_date)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id::text`,
-    [c.displayName, c.ageGroup, c.primaryGoal, c.supportLevel, c.difficultyLevel, c.tags, c.birthDate],
+    `INSERT INTO client_profiles (display_name, age_group, primary_goal, support_level, difficulty_level, tags, birth_date, therapist_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::text`,
+    [c.displayName, c.ageGroup, c.primaryGoal, c.supportLevel, c.difficultyLevel, c.tags, c.birthDate, therapistId],
   );
   clientIds.set(c.displayName, row.id);
 

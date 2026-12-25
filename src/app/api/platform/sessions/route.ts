@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isPlatformGameKey, type SessionCreatePayload } from "@/lib/platform-data";
-import { insertSessionRun, updateSessionSatisfaction } from "@/lib/server/platform-db";
+import { insertSessionRun, ownsClient, updateSessionSatisfaction } from "@/lib/server/platform-db";
 import { getSessionTherapistId } from "@/lib/server/session";
 
 const UNAUTHORIZED = { ok: false, message: "Bu işlem için oturum açmanız gerekiyor." };
@@ -20,7 +20,6 @@ function parsePayload(body: unknown): SessionCreatePayload | null {
   }
 
   return {
-    therapistId: typeof candidate.therapistId === "string" ? candidate.therapistId : undefined,
     therapistName: typeof candidate.therapistName === "string" ? candidate.therapistName : undefined,
     clientId: typeof candidate.clientId === "string" ? candidate.clientId : undefined,
     clientName: typeof candidate.clientName === "string" ? candidate.clientName : undefined,
@@ -41,7 +40,8 @@ function parsePayload(body: unknown): SessionCreatePayload | null {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!(await getSessionTherapistId())) return NextResponse.json(UNAUTHORIZED, { status: 401 });
+  const therapistId = await getSessionTherapistId();
+  if (!therapistId) return NextResponse.json(UNAUTHORIZED, { status: 401 });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ ok: false }, { status: 400 }); }
   const candidate = body as Record<string, unknown>;
@@ -50,12 +50,13 @@ export async function PATCH(request: NextRequest) {
   if (!sessionId || rating === null || rating < 1 || rating > 5) {
     return NextResponse.json({ ok: false, message: "sessionId ve satisfactionRating (1-5) gerekli" }, { status: 400 });
   }
-  const ok = await updateSessionSatisfaction(sessionId, rating);
+  const ok = await updateSessionSatisfaction(therapistId, sessionId, rating);
   return NextResponse.json({ ok });
 }
 
 export async function POST(request: Request) {
-  if (!(await getSessionTherapistId())) return NextResponse.json(UNAUTHORIZED, { status: 401 });
+  const therapistId = await getSessionTherapistId();
+  if (!therapistId) return NextResponse.json(UNAUTHORIZED, { status: 401 });
   const body = await request.json().catch(() => null);
   const payload = parsePayload(body);
 
@@ -69,7 +70,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await insertSessionRun(payload);
+  if (payload.clientId && !(await ownsClient(therapistId, payload.clientId))) {
+    return NextResponse.json({ ok: false, message: "Danışan bulunamadı." }, { status: 404 });
+  }
+
+  const result = await insertSessionRun(therapistId, payload);
 
   if (!result.persisted) {
     const status = result.reason === "schema_missing" ? 409 : 503;

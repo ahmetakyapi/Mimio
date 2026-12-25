@@ -113,6 +113,11 @@ const SCHEMA_QUERIES = [
   "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ",
   "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS tags TEXT[] DEFAULT '{}'",
   "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS birth_date TEXT",
+
+  /* Danışanın sahibi. Ad artık bütün hesaplarda değil, terapist içinde tekil. */
+  "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS therapist_id UUID",
+  "ALTER TABLE client_profiles DROP CONSTRAINT IF EXISTS client_profiles_display_name_key",
+  "CREATE UNIQUE INDEX IF NOT EXISTS client_profiles_owner_name_idx ON client_profiles (therapist_id, display_name)",
 ];
 
 function getSqlClient(): SqlClient | null {
@@ -157,7 +162,37 @@ export async function bootstrapPlatformSchema(sql = getSqlClient()) {
   }
 }
 
-export async function getPlatformOverviewFromDatabase(): Promise<PlatformOverviewPayload> {
+/* Sahiplik: her sorgu oturumdaki terapistin danışanlarıyla sınırlanır.
+   Kimlik istemciden değil, imzalı oturum çerezinden gelir. */
+const owned = (n: number) => `(SELECT id FROM client_profiles WHERE therapist_id = $${n})`;
+/** Kendi danışanının seansı, ya da danışansız oynanmış kendi seansı. */
+const ownRuns = (n: number) =>
+  `(client_id IN ${owned(n)} OR (therapist_id = $${n} AND NOT EXISTS (SELECT 1 FROM client_profiles x WHERE x.id = client_id)))`;
+
+export async function ownsClient(therapistId: string, clientId: string): Promise<boolean> {
+  const sql = getSqlClient();
+  if (!sql) return false;
+  try {
+    const rows = (await sql.query("SELECT 1 FROM client_profiles WHERE id = $1 AND therapist_id = $2", [clientId, therapistId])) as unknown[];
+    return rows.length > 0;
+  } catch { return false; }
+}
+
+/** Oturumsuz istek için: yalnız veritabanının durumu. */
+export async function getDatabaseStatus(): Promise<PlatformOverviewPayload["database"]> {
+  const sql = getSqlClient();
+  if (!sql) return EMPTY_PLATFORM_OVERVIEW.database;
+  try {
+    await sql.query("SELECT therapist_id FROM client_profiles LIMIT 0");
+    return { configured: true, status: "online", provider: "PostgreSQL / Neon", message: "Bulut veri katmanı aktif." };
+  } catch (error) {
+    return isSchemaMissingError(error)
+      ? { configured: true, status: "schema_missing", provider: "PostgreSQL / Neon", message: "Bağlantı var ancak şema kurulmamış." }
+      : { configured: true, status: "error", provider: "PostgreSQL / Neon", message: "Veritabanına erişilemedi." };
+  }
+}
+
+export async function getPlatformOverviewFromDatabase(therapistId: string): Promise<PlatformOverviewPayload> {
   const sql = getSqlClient();
 
   if (!sql) {
@@ -175,7 +210,8 @@ export async function getPlatformOverviewFromDatabase(): Promise<PlatformOvervie
         COUNT(DISTINCT therapist_name)::int AS active_therapist_count,
         COUNT(DISTINCT client_name)::int AS active_client_count,
         MAX(played_at)::text AS last_played_at
-      FROM session_runs`
+      FROM session_runs WHERE ${ownRuns(1)}`,
+      [therapistId]
     )) as Array<{
       session_count: number;
       total_score: number;
@@ -193,8 +229,9 @@ export async function getPlatformOverviewFromDatabase(): Promise<PlatformOvervie
         COUNT(*)::int AS session_count,
         (ARRAY_AGG(score ORDER BY played_at DESC))[1]::int AS last_score,
         MAX(played_at)::text AS last_played_at
-      FROM session_runs
-      GROUP BY game_key, game_label`
+      FROM session_runs WHERE ${ownRuns(1)}
+      GROUP BY game_key, game_label`,
+      [therapistId]
     )) as Array<{
       game_key: keyof typeof GAME_LABELS;
       game_label: string;
@@ -207,7 +244,8 @@ export async function getPlatformOverviewFromDatabase(): Promise<PlatformOvervie
     const therapistRows = (await sql.query(
       `SELECT id::text, display_name, COALESCE(clinic_name, '') AS clinic_name, COALESCE(specialty, '') AS specialty, COALESCE(username, '') AS username
       FROM therapist_profiles
-      ORDER BY display_name ASC`
+      WHERE id = $1`,
+      [therapistId]
     )) as Array<{
       id: string;
       display_name: string;
@@ -230,9 +268,10 @@ export async function getPlatformOverviewFromDatabase(): Promise<PlatformOvervie
         cp.birth_date
       FROM client_profiles cp
       LEFT JOIN session_runs sr ON sr.client_id = cp.id
-      WHERE cp.archived_at IS NULL
+      WHERE cp.archived_at IS NULL AND cp.therapist_id = $1
       GROUP BY cp.id, cp.display_name, cp.age_group, cp.primary_goal, cp.support_level, cp.difficulty_level, cp.archived_at, cp.tags, cp.birth_date
-      ORDER BY cp.display_name ASC`
+      ORDER BY cp.display_name ASC`,
+      [therapistId]
     )) as Array<{
       id: string;
       display_name: string;
@@ -267,9 +306,10 @@ export async function getPlatformOverviewFromDatabase(): Promise<PlatformOvervie
         played_at::text,
         session_note,
         duration_seconds
-      FROM session_runs
+      FROM session_runs WHERE ${ownRuns(1)}
       ORDER BY played_at DESC
-      LIMIT 400`
+      LIMIT 400`,
+      [therapistId]
     )) as Array<{
       id: string;
       therapist_id: string | null;
@@ -440,7 +480,7 @@ export async function createTherapistProfile(payload: TherapistCreatePayload) {
   }
 }
 
-export async function createClientProfile(payload: ClientCreatePayload) {
+export async function createClientProfile(therapistId: string, payload: ClientCreatePayload) {
   const sql = getSqlClient();
 
   if (!sql) {
@@ -452,9 +492,9 @@ export async function createClientProfile(payload: ClientCreatePayload) {
 
   try {
     const [row] = (await sql.query(
-      `INSERT INTO client_profiles (display_name, age_group, primary_goal, support_level, difficulty_level)
-      VALUES ($1, $2, $3, $4, $5)
-      ON CONFLICT (display_name)
+      `INSERT INTO client_profiles (display_name, age_group, primary_goal, support_level, difficulty_level, therapist_id)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      ON CONFLICT (therapist_id, display_name)
       DO UPDATE SET age_group = EXCLUDED.age_group, primary_goal = EXCLUDED.primary_goal, support_level = EXCLUDED.support_level, difficulty_level = EXCLUDED.difficulty_level, updated_at = NOW()
       RETURNING
         id::text,
@@ -469,6 +509,7 @@ export async function createClientProfile(payload: ClientCreatePayload) {
         payload.primaryGoal?.trim() ?? "",
         payload.supportLevel?.trim() ?? "",
         payload.difficultyLevel?.trim() ?? "",
+        therapistId,
       ]
     )) as Array<{
       id: string;
@@ -503,7 +544,7 @@ export async function createClientProfile(payload: ClientCreatePayload) {
   }
 }
 
-export async function insertSessionRun(payload: SessionCreatePayload) {
+export async function insertSessionRun(therapistId: string, payload: SessionCreatePayload) {
   const sql = getSqlClient();
 
   if (!sql) {
@@ -544,7 +585,7 @@ export async function insertSessionRun(payload: SessionCreatePayload) {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
       RETURNING id::text, played_at::text`,
       [
-        payload.therapistId ?? null,
+        therapistId,
         therapistName,
         payload.clientId ?? null,
         clientName,
@@ -577,29 +618,29 @@ export async function insertSessionRun(payload: SessionCreatePayload) {
 }
 
 // ── Update session satisfaction (merges into metadata) ──
-export async function updateSessionSatisfaction(sessionId: string, rating: number): Promise<boolean> {
+export async function updateSessionSatisfaction(therapistId: string, sessionId: string, rating: number): Promise<boolean> {
   const sql = getSqlClient();
   if (!sql) return false;
   try {
-    await sql.query(
-      `UPDATE session_runs SET metadata = metadata || $1::jsonb WHERE id = $2`,
-      [JSON.stringify({ satisfactionRating: rating }), sessionId]
-    );
-    return true;
+    const rows = (await sql.query(
+      `UPDATE session_runs SET metadata = metadata || $1::jsonb WHERE id = $2 AND ${ownRuns(3)} RETURNING id`,
+      [JSON.stringify({ satisfactionRating: rating }), sessionId, therapistId]
+    )) as unknown[];
+    return rows.length > 0;
   } catch { return false; }
 }
 
 // ── Client Notes ──
 
-export async function getClientNotes(clientId: string): Promise<SessionNote[]> {
+export async function getClientNotes(therapistId: string, clientId: string): Promise<SessionNote[]> {
   const sql = getSqlClient();
   if (!sql) return [];
   try {
     const rows = (await sql.query(
       `SELECT id::text, client_id::text AS "clientId", COALESCE(therapist_id::text, '') AS "therapistId",
         date, content, note_mode AS "noteMode", soap_content AS "soapContent", created_at::text AS "createdAt"
-      FROM client_notes WHERE client_id = $1 ORDER BY created_at DESC`,
-      [clientId]
+      FROM client_notes WHERE client_id = $1 AND client_id IN ${owned(2)} ORDER BY created_at DESC`,
+      [clientId, therapistId]
     )) as Array<{ id: string; clientId: string; therapistId: string; date: string; content: string; noteMode: NoteMode; soapContent: SoapNoteContent | null; createdAt: string }>;
     return rows.map((r) => ({ ...r, soapContent: r.soapContent ?? undefined }));
   } catch { return []; }
@@ -610,15 +651,15 @@ export async function getClientNotes(clientId: string): Promise<SessionNote[]> {
  * değil zaman bazında okuyor; danışan başına tek tek çekmek yalnızca
  * "detayına girilmiş" danışanların notlarını gösteriyordu.
  */
-export async function getAllNotes(limit = 200): Promise<SessionNote[]> {
+export async function getAllNotes(therapistId: string, limit = 200): Promise<SessionNote[]> {
   const sql = getSqlClient();
   if (!sql) return [];
   try {
     const rows = (await sql.query(
       `SELECT id::text, client_id::text AS "clientId", COALESCE(therapist_id::text, '') AS "therapistId",
         date::text, content, note_mode AS "noteMode", soap_content AS "soapContent", created_at::text AS "createdAt"
-      FROM client_notes ORDER BY created_at DESC LIMIT $1`,
-      [limit]
+      FROM client_notes WHERE client_id IN ${owned(2)} ORDER BY created_at DESC LIMIT $1`,
+      [limit, therapistId]
     )) as Array<{ id: string; clientId: string; therapistId: string; date: string; content: string; noteMode: NoteMode; soapContent: SoapNoteContent | null; createdAt: string }>;
     return rows.map((r) => ({ ...r, soapContent: r.soapContent ?? undefined }));
   } catch { return []; }
@@ -626,7 +667,7 @@ export async function getAllNotes(limit = 200): Promise<SessionNote[]> {
 
 export async function createClientNote(payload: {
   clientId: string;
-  therapistId?: string;
+  therapistId: string;
   date: string;
   content: string;
   noteMode?: NoteMode;
@@ -642,7 +683,7 @@ export async function createClientNote(payload: {
         date, content, note_mode AS "noteMode", soap_content AS "soapContent", created_at::text AS "createdAt"`,
       [
         payload.clientId,
-        payload.therapistId ?? null,
+        payload.therapistId,
         payload.date,
         payload.content,
         payload.noteMode ?? "free",
@@ -653,23 +694,23 @@ export async function createClientNote(payload: {
   } catch { return null; }
 }
 
-export async function deleteClientNote(noteId: string): Promise<void> {
+export async function deleteClientNote(therapistId: string, noteId: string): Promise<void> {
   const sql = getSqlClient();
   if (!sql) return;
-  try { await sql.query(`DELETE FROM client_notes WHERE id = $1`, [noteId]); } catch { /* ignore */ }
+  try { await sql.query(`DELETE FROM client_notes WHERE id = $1 AND client_id IN ${owned(2)}`, [noteId, therapistId]); } catch { /* ignore */ }
 }
 
 // ── Weekly Plans ──
 
-export async function getWeeklyPlan(clientId: string, weekStartDate: string): Promise<WeeklyPlan | null> {
+export async function getWeeklyPlan(therapistId: string, clientId: string, weekStartDate: string): Promise<WeeklyPlan | null> {
   const sql = getSqlClient();
   if (!sql) return null;
   try {
     const rows = (await sql.query(
       `SELECT id::text, client_id::text AS "clientId", COALESCE(therapist_id::text,'') AS "therapistId",
         week_start_date AS "weekStartDate", days, updated_at::text AS "updatedAt"
-      FROM weekly_plans WHERE client_id = $1 AND week_start_date = $2 LIMIT 1`,
-      [clientId, weekStartDate]
+      FROM weekly_plans WHERE client_id = $1 AND week_start_date = $2 AND client_id IN ${owned(3)} LIMIT 1`,
+      [clientId, weekStartDate, therapistId]
     )) as Array<{ id: string; clientId: string; therapistId: string; weekStartDate: string; days: WeeklyPlan["days"]; updatedAt: string }>;
     if (rows.length === 0) return null;
     return rows[0];
@@ -682,15 +723,15 @@ export async function getWeeklyPlan(clientId: string, weekStartDate: string): Pr
  * hem yavaş hem de yalnızca "detayına girilmiş" danışanların planını
  * getiriyordu — hafta ızgarası çoğunlukla boş görünüyordu.
  */
-export async function getWeeklyPlansForWeek(weekStartDate: string): Promise<WeeklyPlan[]> {
+export async function getWeeklyPlansForWeek(therapistId: string, weekStartDate: string): Promise<WeeklyPlan[]> {
   const sql = getSqlClient();
   if (!sql) return [];
   try {
     const rows = (await sql.query(
       `SELECT id::text, client_id::text AS "clientId", COALESCE(therapist_id::text,'') AS "therapistId",
         week_start_date::text AS "weekStartDate", days, updated_at::text AS "updatedAt"
-      FROM weekly_plans WHERE week_start_date::text LIKE $1 || '%'`,
-      [weekStartDate]
+      FROM weekly_plans WHERE week_start_date::text LIKE $1 || '%' AND client_id IN ${owned(2)}`,
+      [weekStartDate, therapistId]
     )) as WeeklyPlan[];
     return rows;
   } catch { return []; }
@@ -698,7 +739,7 @@ export async function getWeeklyPlansForWeek(weekStartDate: string): Promise<Week
 
 export async function saveWeeklyPlan(payload: {
   clientId: string;
-  therapistId?: string;
+  therapistId: string;
   weekStartDate: string;
   days: WeeklyPlan["days"];
 }): Promise<WeeklyPlan | null> {
@@ -712,7 +753,7 @@ export async function saveWeeklyPlan(payload: {
       DO UPDATE SET days = EXCLUDED.days, updated_at = NOW()
       RETURNING id::text, client_id::text AS "clientId", COALESCE(therapist_id::text,'') AS "therapistId",
         week_start_date AS "weekStartDate", days, updated_at::text AS "updatedAt"`,
-      [payload.clientId, payload.therapistId ?? null, payload.weekStartDate, JSON.stringify(payload.days)]
+      [payload.clientId, payload.therapistId, payload.weekStartDate, JSON.stringify(payload.days)]
     )) as Array<{ id: string; clientId: string; therapistId: string; weekStartDate: string; days: WeeklyPlan["days"]; updatedAt: string }>;
     return row;
   } catch { return null; }
@@ -720,23 +761,23 @@ export async function saveWeeklyPlan(payload: {
 
 // ── Client Goals ──
 
-export async function getClientGoals(clientId: string): Promise<ClientGoal[]> {
+export async function getClientGoals(therapistId: string, clientId: string): Promise<ClientGoal[]> {
   const sql = getSqlClient();
   if (!sql) return [];
   try {
     const rows = (await sql.query(
       `SELECT id::text, client_id::text AS "clientId", COALESCE(therapist_id::text,'') AS "therapistId",
         title, COALESCE(description,'') AS description, target_value AS "targetValue",
-        current_value AS "currentValue", COALESCE(deadline,'') AS deadline,
+        current_value AS "currentValue", COALESCE(deadline::text,'') AS deadline,
         created_at::text AS "createdAt", updated_at::text AS "updatedAt"
-      FROM client_goals WHERE client_id = $1 ORDER BY created_at ASC`,
-      [clientId]
+      FROM client_goals WHERE client_id = $1 AND client_id IN ${owned(2)} ORDER BY created_at ASC`,
+      [clientId, therapistId]
     )) as ClientGoal[];
     return rows;
   } catch { return []; }
 }
 
-export async function createClientGoal(payload: ClientGoalCreatePayload): Promise<ClientGoal | null> {
+export async function createClientGoal(payload: ClientGoalCreatePayload & { therapistId: string }): Promise<ClientGoal | null> {
   const sql = getSqlClient();
   if (!sql) return null;
   try {
@@ -745,15 +786,15 @@ export async function createClientGoal(payload: ClientGoalCreatePayload): Promis
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id::text, client_id::text AS "clientId", COALESCE(therapist_id::text,'') AS "therapistId",
         title, COALESCE(description,'') AS description, target_value AS "targetValue",
-        current_value AS "currentValue", COALESCE(deadline,'') AS deadline,
+        current_value AS "currentValue", COALESCE(deadline::text,'') AS deadline,
         created_at::text AS "createdAt", updated_at::text AS "updatedAt"`,
-      [payload.clientId, payload.therapistId ?? null, payload.title.trim(), payload.description?.trim() ?? null, payload.targetValue ?? 100, payload.deadline?.trim() || null]
+      [payload.clientId, payload.therapistId, payload.title.trim(), payload.description?.trim() ?? null, payload.targetValue ?? 100, payload.deadline?.trim() || null]
     )) as ClientGoal[];
     return row;
   } catch { return null; }
 }
 
-export async function updateClientGoal(payload: ClientGoalUpdatePayload): Promise<ClientGoal | null> {
+export async function updateClientGoal(therapistId: string, payload: ClientGoalUpdatePayload): Promise<ClientGoal | null> {
   const sql = getSqlClient();
   if (!sql) return null;
   try {
@@ -765,12 +806,12 @@ export async function updateClientGoal(payload: ClientGoalUpdatePayload): Promis
     if (payload.description !== undefined) { sets.push(`description = $${idx++}`); values.push(payload.description.trim() || null); }
     if (payload.targetValue !== undefined) { sets.push(`target_value = $${idx++}`); values.push(payload.targetValue); }
     if (payload.deadline !== undefined) { sets.push(`deadline = $${idx++}`); values.push(payload.deadline.trim() || null); }
-    values.push(payload.goalId);
+    values.push(payload.goalId, therapistId);
     const [row] = (await sql.query(
-      `UPDATE client_goals SET ${sets.join(", ")} WHERE id = $${idx}
+      `UPDATE client_goals SET ${sets.join(", ")} WHERE id = $${idx} AND client_id IN ${owned(idx + 1)}
       RETURNING id::text, client_id::text AS "clientId", COALESCE(therapist_id::text,'') AS "therapistId",
         title, COALESCE(description,'') AS description, target_value AS "targetValue",
-        current_value AS "currentValue", COALESCE(deadline,'') AS deadline,
+        current_value AS "currentValue", COALESCE(deadline::text,'') AS deadline,
         created_at::text AS "createdAt", updated_at::text AS "updatedAt"`,
       values
     )) as ClientGoal[];
@@ -778,18 +819,18 @@ export async function updateClientGoal(payload: ClientGoalUpdatePayload): Promis
   } catch { return null; }
 }
 
-export async function deleteClientGoal(goalId: string): Promise<void> {
+export async function deleteClientGoal(therapistId: string, goalId: string): Promise<void> {
   const sql = getSqlClient();
   if (!sql) return;
-  try { await sql.query(`DELETE FROM client_goals WHERE id = $1`, [goalId]); } catch { /* ignore */ }
+  try { await sql.query(`DELETE FROM client_goals WHERE id = $1 AND client_id IN ${owned(2)}`, [goalId, therapistId]); } catch { /* ignore */ }
 }
 
 // ── Archive Client ──
 
-export async function archiveClient(clientId: string): Promise<void> {
+export async function archiveClient(therapistId: string, clientId: string): Promise<void> {
   const sql = getSqlClient();
   if (!sql) return;
-  try { await sql.query(`UPDATE client_profiles SET archived_at = NOW() WHERE id = $1`, [clientId]); } catch { /* ignore */ }
+  try { await sql.query(`UPDATE client_profiles SET archived_at = NOW() WHERE id = $1 AND therapist_id = $2`, [clientId, therapistId]); } catch { /* ignore */ }
 }
 
 // ── Update Therapist Profile ──
@@ -818,6 +859,7 @@ export async function updateTherapistProfile(therapistId: string, payload: { dis
 // ── Update Client Profile ──
 
 export async function updateClientProfile(
+  therapistId: string,
   clientId: string,
   payload: { difficultyLevel?: string; displayName?: string; ageGroup?: string; primaryGoal?: string; supportLevel?: string; tags?: string[]; birthDate?: string | null }
 ): Promise<{ id: string; difficultyLevel: string } | null> {
@@ -835,9 +877,9 @@ export async function updateClientProfile(
     if (payload.tags !== undefined) { sets.push(`tags = $${idx++}`); values.push(payload.tags); }
     if (payload.birthDate !== undefined) { sets.push(`birth_date = $${idx++}`); values.push(payload.birthDate ?? null); }
     if (sets.length === 1) return null; // nothing to update
-    values.push(clientId);
+    values.push(clientId, therapistId);
     const [row] = (await sql.query(
-      `UPDATE client_profiles SET ${sets.join(", ")} WHERE id = $${idx}
+      `UPDATE client_profiles SET ${sets.join(", ")} WHERE id = $${idx} AND therapist_id = $${idx + 1}
        RETURNING id::text, COALESCE(difficulty_level,'') AS difficulty_level`,
       values
     )) as Array<{ id: string; difficulty_level: string }>;

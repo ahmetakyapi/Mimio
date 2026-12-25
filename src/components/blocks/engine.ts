@@ -17,6 +17,8 @@ export interface PieceState {
   readonly glyph?: number;
   readonly ink?: RGB;
   readonly ring?: boolean;
+  /** Parça henüz yok: göz zemin gibi davranır. */
+  readonly bare?: boolean;
 }
 interface Cell { x: number; y: number; tile: number; h: number; v: number; d: number }
 interface Ripple { x: number; y: number; at: number; power: number; tint?: "good" | "bad" }
@@ -147,8 +149,9 @@ export function createField(o: FieldOptions) {
     ctx.lineJoin = "round"; ctx.lineCap = "round";
 
     for (const c of cells) {
-      const isTile = c.tile >= 0;
-      const s = isTile ? o.piece(c.tile, still ? -1 : Math.max(0, t - born)) : undefined;
+      const held = c.tile >= 0 ? o.piece(c.tile, still ? -1 : Math.max(0, t - born)) : undefined;
+      const s = held?.bare ? undefined : held;
+      const isTile = s !== undefined;
       const mx = c.x + SIZE / 2, my = c.y + SIZE / 2;
       let goal = isTile ? REST + (s?.up ?? 0) : 0;
       let good = 0, bad = 0;

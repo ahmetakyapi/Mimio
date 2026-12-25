@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import type { GlyphName } from "@/components/game/glyphs";
 import { SYMBOL_LIBRARY } from "@/lib/game-constants";
 import { useTheme } from "@/components/ThemeProvider";
 import { useReducedMotionSafe } from "@/components/motion/Reveal";
-import { BlockField, type FieldHandle } from "./BlockField";
+import { BlockField, TOWERS, type FieldHandle } from "./BlockField";
 
 type Phase = "show" | "input" | "right" | "wrong";
 
@@ -37,6 +37,17 @@ const CUE: Record<Phase, (n: number) => [string, string]> = {
   wrong: () => ["Bu Değildi", "Aynı sırayı bir kez daha gösterelim."],
 };
 
+/* Örnek oyun: ürünün üç adımı, biri dokunana kadar kendi kendine döner. */
+const TOUR: Record<Phase, [string, string]> = {
+  show: ["Mimio Gösterir", "Bloklar sırayla yükselir."],
+  input: ["Danışan Oynar", "Her dokunuşun süresi ölçülür."],
+  right: ["Not Yazılır", "Taslak seans biterken hazırdır."],
+  wrong: ["Mimio Gösterir", "Bloklar sırayla yükselir."],
+};
+const SAMPLE = { rounds: 2, right: 2, best: 3, taps: [980, 760, 840, 610].map((ms) => ({ ms, ok: true })) };
+const EMPTY = { rounds: 0, right: 0, best: 0, taps: [] as { ms: number; ok: boolean }[] };
+const secs = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",");
+
 /** Yalnız değişen rakam yuvarlanır; ekran okuyucu son değeri bir kez okur. */
 function Roll({ value }: { readonly value: string }) {
   return (
@@ -49,7 +60,8 @@ function Roll({ value }: { readonly value: string }) {
 
 /**
  * Kahramandaki oyun gerçek: Sıra Hafızası'nın kuralı, gerçek ölçüm. Ziyaretçi
- * oynadıkça yandaki kâğıt, ölçümü ve not taslağını yazar.
+ * oynadıkça her dokunuş tahtanın yanında bir kule olur, kâğıt notu yazar.
+ * Kimse dokunmadıysa sahne örnek bir oyunu kendisi oynar; ilk dokunuş devralır.
  * Ekran dışındayken durur; 9 saniye dokunulmazsa sıra yeniden gösterilir.
  */
 export function HeroGame({ play }: { readonly play: boolean }) {
@@ -61,15 +73,18 @@ export function HeroGame({ play }: { readonly play: boolean }) {
   const [phase, setPhase] = useState<Phase>("show");
   const [lit, setLit] = useState<number | null>(null);
   const [entered, setEntered] = useState(0);
-  const [log, setLog] = useState({ rounds: 0, right: 0, best: 0, taps: [] as { ms: number; ok: boolean }[] });
+  const [log, setLog] = useState(SAMPLE);
+  const [auto, setAuto] = useState(true);
+  const [ghost, setGhost] = useState<number | null>(null);
   const flash = useRef<number | undefined>(undefined);
   const since = useRef(0);
   const field = useRef<FieldHandle | null>(null);
   const still = useReducedMotionSafe();
   const { theme } = useTheme();
 
+  const sample = auto && still;
   useEffect(() => {
-    if (!running) return;
+    if (!running || sample) return;
     const ctl = new AbortController();
     void (async () => {
       try {
@@ -89,22 +104,22 @@ export function HeroGame({ play }: { readonly play: boolean }) {
       } catch { /* ekrandan çıkıldı ya da tur değişti */ }
     })();
     return () => { ctl.abort(); setLit(null); };
-  }, [running, seq, round]);
+  }, [running, seq, round, sample]);
 
   useEffect(() => {
-    if (!running || phase !== "input" || entered > 0) return;
+    if (!running || auto || phase !== "input" || entered > 0) return;
     const id = window.setTimeout(() => setRound((r) => r + 1), 9000);
     return () => window.clearTimeout(id);
-  }, [running, phase, entered]);
+  }, [running, auto, phase, entered]);
 
   useEffect(() => {
     if (phase !== "right" && phase !== "wrong") return;
     const id = window.setTimeout(() => {
-      if (phase === "right") setSeq((s) => sequence(Math.min(s.length + 1, 9)));
+      if (phase === "right") setSeq((s) => sequence(auto ? (s.length > 3 ? 3 : 4) : Math.min(s.length + 1, 9)));
       else setRound((r) => r + 1);
-    }, 1300);
+    }, auto ? 2400 : 1300);
     return () => window.clearTimeout(id);
-  }, [phase]);
+  }, [phase, auto]);
 
   useEffect(() => () => window.clearTimeout(flash.current), []);
 
@@ -131,8 +146,35 @@ export function HeroGame({ play }: { readonly play: boolean }) {
     setPhase("right");
   }, [seq, entered]);
 
-  const [title, note] = CUE[phase](seq.length);
-  const pace = log.taps.length ? (log.taps.reduce((sum, x) => sum + x.ms, 0) / log.taps.length / 1000).toFixed(1).replace(".", ",") : null;
+  /* Örnek oyunun parmağı: taşa gider, dokunur, sıradakine geçer. */
+  useEffect(() => {
+    if (!running || !auto || still || phase !== "input") { setGhost(null); return; }
+    const next = seq[entered];
+    const go = window.setTimeout(() => setGhost(next), 80);
+    const tap = window.setTimeout(() => pick(next), 640 + ((next * 197 + entered * 131) % 420));
+    return () => { window.clearTimeout(go); window.clearTimeout(tap); };
+  }, [running, auto, still, phase, entered, seq, pick]);
+
+  const takeOver = () => {
+    setAuto(false);
+    setGhost(null);
+    setLog(EMPTY);
+    setSeq(sequence(3));
+  };
+  const onPick = (i: number) => {
+    if (!auto) { pick(i); return; }
+    field.current?.ripple(i, 0.5);
+    takeOver();
+  };
+
+  const [title, note] = auto ? TOUR[phase] : CUE[phase](seq.length);
+  const towers = useMemo(() => {
+    const taps = log.taps.slice(-TOWERS);
+    const top = Math.max(900, ...taps.map((x) => x.ms));
+    const low = Math.min(400, ...taps.map((x) => x.ms));
+    return taps.map((x) => ({ level: 0.18 + 0.82 * ((x.ms - low) / (top - low)), ok: x.ok, label: `${secs(x.ms)} sn` }));
+  }, [log.taps]);
+  const pace = log.taps.length ? secs(log.taps.reduce((sum, x) => sum + x.ms, 0) / log.taps.length) : null;
   const slowest = Math.max(700, ...log.taps.map((x) => x.ms));
   const draft = log.rounds
     ? `Sıra Hafızası, kolay seviye. ${log.rounds} turun ${log.right} tanesi doğru.`
@@ -140,17 +182,18 @@ export function HeroGame({ play }: { readonly play: boolean }) {
 
   return (
     <div ref={ref} className="hero-stage">
-      <BlockField ref={field} tiles={TILES} lit={lit} wrong={phase === "wrong"} locked={phase !== "input"} dark={theme !== "light"} play={play} active={visible} still={still} onPick={pick} />
-      <div className="hero-cue" data-tone={phase} role="status">
+      <BlockField ref={field} tiles={TILES} lit={lit} wrong={phase === "wrong"} locked={!auto && phase !== "input"} towers={towers} ghost={ghost} dark={theme !== "light"} play={play} active={visible} still={still} onPick={onPick} />
+      <div className="hero-cue" data-tone={phase} role={auto ? undefined : "status"}>
         <strong key={title}>{title}</strong>
         <span>{note}</span>
         <span className="hero-steps" aria-hidden="true">
           {seq.map((_, i) => <i key={i} data-on={i < entered || undefined} />)}
         </span>
+        {auto && <button type="button" className="lp-btn hero-take" onClick={takeOver}>Siz Oynayın</button>}
       </div>
 
       <div className="hero-paper">
-        <h2>Seans Notu</h2>
+        <h2>Seans Notu{auto && <span>Örnek</span>}</h2>
         <div className="hero-bars" role="img" aria-label={log.taps.length ? `Son ${log.taps.length} dokunuşun tepki süresi` : "Tepki süreleri burada görünecek"}>
           {Array.from({ length: BARS }, (_, i) => {
             const tap = log.taps[i];

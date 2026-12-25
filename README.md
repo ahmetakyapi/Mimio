@@ -194,7 +194,7 @@ Tüm endpoint'ler `src/app/api/platform/` altında tanımlıdır.
 
 ### `GET /api/platform/overview`
 
-Platform istatistiklerini döner: toplam seans, aktif terapist/danışan sayısı, oyun başına skor özeti, son seanslar.
+Oturumdaki terapistin kendi danışanlarına ait istatistikleri döner: toplam seans, aktif danışan sayısı, oyun başına skor özeti, son seanslar.
 
 ```ts
 // Yanıt tipi: PlatformOverviewPayload
@@ -211,7 +211,7 @@ Platform istatistiklerini döner: toplam seans, aktif terapist/danışan sayıs�
 
 ### `GET /api/platform/profiles`
 
-Terapist ve danışan profil listelerini döner.
+Oturumdaki terapistin profilini ve yalnız kendi danışanlarını döner. Not, plan, hedef ve seans uçları da aynı kuralla çalışır: sahiplik sunucuda, SQL içinde denetlenir.
 
 ### `POST /api/platform/profiles`
 
@@ -275,7 +275,8 @@ CREATE TABLE therapist_profiles (
 -- Danışan profilleri
 CREATE TABLE client_profiles (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  display_name  TEXT NOT NULL UNIQUE,
+  therapist_id  UUID,            -- sahibi; ad yalnız bu terapistin içinde tekil
+  display_name  TEXT NOT NULL,
   age_group     TEXT,
   primary_goal  TEXT,
   support_level TEXT,

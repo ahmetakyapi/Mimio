@@ -5,6 +5,7 @@ import {
   authenticateTherapist,
   createClientProfile,
   createTherapistProfile,
+  getDatabaseStatus,
   getPlatformOverviewFromDatabase,
   updateTherapistProfile,
   updateClientProfile,
@@ -139,15 +140,15 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const sessionTherapistId = await getSessionTherapistId();
-  const overview = await getPlatformOverviewFromDatabase();
   // Oturum yoksa yalnızca veritabanı durumu döner; profil listeleri sızdırılmaz.
   if (!sessionTherapistId) {
     return NextResponse.json({
-      database: overview.database,
+      database: await getDatabaseStatus(),
       therapists: [],
       clients: [],
     });
   }
+  const overview = await getPlatformOverviewFromDatabase(sessionTherapistId);
   return NextResponse.json({
     database: overview.database,
     therapists: overview.therapists,
@@ -180,11 +181,12 @@ async function handleLogin(payload: LoginPayload) {
 async function handleProfileCreate(
   kind: "therapist" | "client",
   payload: TherapistCreatePayload | ClientCreatePayload,
+  ownerId = "",
 ) {
   const result =
     kind === "therapist"
       ? await createTherapistProfile(payload as TherapistCreatePayload)
-      : await createClientProfile(payload as ClientCreatePayload);
+      : await createClientProfile(ownerId, payload as ClientCreatePayload);
 
   if (!result.persisted) {
     const reason = "reason" in result ? String(result.reason) : "unknown";
@@ -237,13 +239,13 @@ export async function POST(request: Request) {
 
   if (parsed.kind === "archive-client") {
     const { clientId } = parsed.payload as { clientId: string };
-    await archiveClient(clientId);
+    await archiveClient(sessionTherapistId, clientId);
     return NextResponse.json({ ok: true });
   }
 
   if (parsed.kind === "update-client") {
     const { clientId, ...fields } = parsed.payload as { clientId: string; difficultyLevel?: string; displayName?: string; ageGroup?: string; primaryGoal?: string; supportLevel?: string };
-    const result = await updateClientProfile(clientId, fields);
+    const result = await updateClientProfile(sessionTherapistId, clientId, fields);
     if (!result) return NextResponse.json({ ok: false, message: "Danışan güncellenemedi." }, { status: 503 });
     return NextResponse.json({ ok: true, result });
   }
@@ -259,5 +261,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, profile });
   }
 
-  return handleProfileCreate(parsed.kind, parsed.payload);
+  return handleProfileCreate(parsed.kind, parsed.payload, sessionTherapistId);
 }

@@ -243,6 +243,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
 
   /* Uygulama tercihleri — cihaz başına, hidrasyondan sonra yazılır. */
   const PREFS_KEY = "mimio-prefs-v1";
+  const OWNER_KEY = "mimio-device-owner-v1";
   const [prefs, setPrefs] = useState<AppPrefs>(DEFAULT_PREFS);
   const [gameTimerKey, setGameTimerKey] = useState(0);
 
@@ -321,8 +322,8 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
     feedbackTimerRef.current = window.setTimeout(() => setLastFeedback(null), 700);
   }
 
-  // ── On mount: restore local UI state ──
-  useEffect(() => {
+  /* Tarayıcıdaki kopyayı okur; açılışta ve hesap değişince çalışır. */
+  function restoreLocal() {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) setScoreboard(mergeScoreboard(JSON.parse(stored) as Partial<Scoreboard>));
@@ -370,7 +371,45 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
     } catch {
       setScoreboard(EMPTY_SCOREBOARD);
     }
-  }, []);
+  }
+  useEffect(restoreLocal, []);
+
+  /*
+   * Aynı tarayıcıda hesap değişince önceki terapistin notu, planı ve skoru
+   * yeni hesaba geçmez. Silinmez de: sunucuya gidememiş bir not olabilir,
+   * sahibinin adıyla ayrılır ve o hesap yeniden girince geri gelir.
+   */
+  function claimDevice(therapistId: string) {
+    try {
+      const store = window.localStorage;
+      const prev = store.getItem(OWNER_KEY);
+      store.setItem(OWNER_KEY, therapistId);
+      if (!prev || prev === therapistId) return;
+      const keys = [STORAGE_KEY, SESSION_CONTEXT_KEY, NOTES_KEY, WEEKLY_PLANS_KEY, THERAPY_PROGRESS_KEY,
+        THERAPY_FAVORITES_KEY, THERAPY_CUSTOM_NOTES_KEY, ACHIEVEMENTS_KEY, PERFECT_GAMES_KEY];
+      for (const key of keys) {
+        const mine = store.getItem(`${key}:${therapistId}`);
+        const theirs = store.getItem(key);
+        if (theirs) store.setItem(`${key}:${prev}`, theirs);
+        if (mine) store.setItem(key, mine); else store.removeItem(key);
+        store.removeItem(`${key}:${therapistId}`);
+      }
+    } catch { /* depolama kapalı */ }
+    setScoreboard(EMPTY_SCOREBOARD);
+    setActiveClientId("");
+    setSelectedClientId(null);
+    setSessionNote("");
+    setAllNotes([]);
+    setAllWeeklyPlans([]);
+    setClientGoals([]);
+    setTpProgressEntries([]);
+    setTpFavoriteActivities([]);
+    setTpCustomNotes({});
+    setEarnedAchievements([]);
+    setPerfectGameCount(0);
+    setPlatformOverview((o) => ({ ...EMPTY_PLATFORM_OVERVIEW, database: o.database }));
+    restoreLocal();
+  }
 
   /*
    * Kalıcılık, hidrasyon tamamlanmadan yazmaz.
@@ -396,6 +435,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
 
   useEffect(() => { persist(STORAGE_KEY, scoreboard); }, [scoreboard, hydrated]);
   useEffect(() => { persist(SESSION_CONTEXT_KEY, { activeTherapistId, activeClientId, sessionNote, sessionStartedAt }); }, [activeClientId, activeTherapistId, sessionNote, sessionStartedAt, hydrated]);
+  useEffect(() => { if (hydrated && activeTherapistId) { try { window.localStorage.setItem(OWNER_KEY, activeTherapistId); } catch { /* depolama kapalı */ } } }, [activeTherapistId, hydrated]);
   useEffect(() => { persist(NOTES_KEY, allNotes); }, [allNotes, hydrated]);
   useEffect(() => { persist(WEEKLY_PLANS_KEY, allWeeklyPlans); }, [allWeeklyPlans, hydrated]);
   useEffect(() => { persist(THERAPY_PROGRESS_KEY, tpProgressEntries); }, [tpProgressEntries, hydrated]);
@@ -482,6 +522,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
   }
 
   function handleLogin(therapistId: string) {
+    claimDevice(therapistId);
     try { window.localStorage.setItem(ACTIVE_THERAPIST_KEY, JSON.stringify({ therapistId })); } catch { /* ignore */ }
     setActiveTherapistId(therapistId);
     setActiveAppView("dashboard");
@@ -523,7 +564,6 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           clientId: selectedClientId,
-          therapistId: activeTherapistId || undefined,
           date: noteForm.date || getTodayString(),
           content,
           noteMode,
@@ -605,7 +645,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
       await fetch("/api/platform/plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId, therapistId: activeTherapistId || undefined, weekStartDate, days }),
+        body: JSON.stringify({ clientId, weekStartDate, days }),
       });
     } catch { /* yerelde kaydedildi, çevrimdışı çalışmaya devam */ }
   }
@@ -629,7 +669,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
       const res = await fetch("/api/platform/notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId: note.clientId, therapistId: activeTherapistId || undefined, date: note.date, content, noteMode: "free" }),
+        body: JSON.stringify({ clientId: note.clientId, date: note.date, content, noteMode: "free" }),
       });
       if (!res.ok) throw new Error();
       const saved = ((await res.json()) as { note: SessionNote }).note;
@@ -656,7 +696,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
       await fetch("/api/platform/notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId, therapistId: activeTherapistId || undefined, date: note.date, content: note.content, noteMode: "soap", soapContent: note.soapContent }),
+        body: JSON.stringify({ clientId, date: note.date, content: note.content, noteMode: "soap", soapContent: note.soapContent }),
       });
     } catch { /* yerelde kaydedildi */ }
     setReviewSoap({ s: "", o: "", a: "", p: "" });
@@ -802,7 +842,6 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           clientId: selectedClientId,
-          therapistId: activeTherapistId || undefined,
           title: goalDraft.title.trim(),
           description: goalDraft.description.trim() || undefined,
           targetValue: goalDraft.targetValue,
@@ -1030,7 +1069,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
   function handleExportNotesCsv() {
     const headers = ["Tarih", "Danışan", "Biçim", "Sübjektif", "Objektif", "Değerlendirme", "Plan", "Not"];
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const rows = allNotes.map((n) => {
+    const rows = allNotes.filter((n) => n.therapistId === activeTherapistId || clientOptions.some((c) => c.id === n.clientId)).map((n) => {
       const clientName = clientOptions.find((c) => c.id === n.clientId)?.displayName ?? "";
       return [
         n.date.slice(0, 10),
@@ -1227,7 +1266,7 @@ export function MimioApp({ initialAppView = "login", onLogout }: MimioAppProps =
     const nextPlatformStatus = await resolvePlatformStatus();
     if (nextPlatformStatus !== "online") return;
     try {
-      const response = await fetch("/api/platform/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ therapistId: sessionEntry.therapistId ?? undefined, therapistName: sessionEntry.therapistName, clientId: sessionEntry.clientId ?? undefined, clientName: sessionEntry.clientName, gameKey: game, score: nextScore, source: "web-app", playedAt: sessionEntry.playedAt, sessionNote: sessionEntry.sessionNote ?? undefined, durationSeconds: sessionEntry.durationSeconds ?? undefined, metadata }) });
+      const response = await fetch("/api/platform/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ therapistName: sessionEntry.therapistName, clientId: sessionEntry.clientId ?? undefined, clientName: sessionEntry.clientName, gameKey: game, score: nextScore, source: "web-app", playedAt: sessionEntry.playedAt, sessionNote: sessionEntry.sessionNote ?? undefined, durationSeconds: sessionEntry.durationSeconds ?? undefined, metadata }) });
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as { message?: string } | null;
         const nextStatus = response.status === 409 ? "schema_missing" : response.status === 503 ? "not_configured" : "error";

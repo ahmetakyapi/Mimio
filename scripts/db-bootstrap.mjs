@@ -114,6 +114,11 @@ const SCHEMA_QUERIES = [
   "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS tags TEXT[] DEFAULT '{}'",
   "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS birth_date DATE",
 
+  /* Danışanın sahibi. Ad artık bütün hesaplarda değil, terapist içinde tekil. */
+  "ALTER TABLE client_profiles ADD COLUMN IF NOT EXISTS therapist_id UUID",
+  "ALTER TABLE client_profiles DROP CONSTRAINT IF EXISTS client_profiles_display_name_key",
+  "CREATE UNIQUE INDEX IF NOT EXISTS client_profiles_owner_name_idx ON client_profiles (therapist_id, display_name)",
+
   /*
    * Aşağıdaki üç tablo şemada eksikti.
    *
@@ -168,6 +173,33 @@ console.log("⏳  Şema oluşturuluyor…");
 
 for (const query of SCHEMA_QUERIES) {
   await sql.query(query);
+}
+
+/* ── Sahipsiz danışanlar ──
+   Sahip, danışanın kayıtlarını en çok tutan terapisttir. Herkese açık demo
+   hesabı ancak başka kimsenin kaydı yoksa sahip sayılır. Hiç kaydı olmayan
+   danışan uygulamanın sahibinin hesabına geçer. Yalnız boş alan doldurulur. */
+const assigned = await sql.query(`
+  UPDATE client_profiles c SET therapist_id = o.therapist_id
+  FROM (
+    SELECT DISTINCT ON (r.client_id) r.client_id, r.therapist_id
+    FROM (
+      SELECT client_id, therapist_id, COUNT(*) AS n FROM (
+        SELECT client_id, therapist_id FROM session_runs
+        UNION ALL SELECT client_id, therapist_id FROM client_notes
+        UNION ALL SELECT client_id, therapist_id FROM weekly_plans
+        UNION ALL SELECT client_id, therapist_id FROM client_goals
+      ) a GROUP BY client_id, therapist_id
+    ) r JOIN therapist_profiles t ON t.id = r.therapist_id
+    ORDER BY r.client_id, (t.username IS NOT DISTINCT FROM 'demo'), r.n DESC, r.therapist_id
+  ) o
+  WHERE c.id = o.client_id AND c.therapist_id IS NULL
+  RETURNING c.id`);
+const rest = await sql.query(`
+  UPDATE client_profiles c SET therapist_id = t.id FROM therapist_profiles t
+  WHERE c.therapist_id IS NULL AND t.username = 'ahmetakyapi' RETURNING c.id`);
+if (assigned.length + rest.length) {
+  console.log(`   • ${assigned.length} danışan kayıtlarına göre, ${rest.length} danışan varsayılan olarak sahibine bağlandı`);
 }
 
 console.log("✅  Tablolar ve indeksler hazır.");
